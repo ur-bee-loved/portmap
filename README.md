@@ -20,6 +20,19 @@ data) and the first edit creates the real file.
 `data/network.json` and `data/backups/` are git-ignored: they hold device
 names, IPs and MACs, and the repository is public.
 
+## Two interfaces
+
+The same data and the same logic have two looks, and you choose:
+
+| address | interface |
+|---|---|
+| `/` (also `/index.html`) | the original, cyberpunk look |
+| `/sprawl.html` | the SPRAWL design system look ([SPRAWL.md](SPRAWL.md)) |
+
+Each has a button in its header that opens the other (**SPRAWL UI** and
+**Classic UI**). Both read and save the same data file, so you can switch
+at any time.
+
 ## Using it
 
 - **Devices** view: one panel per switch, router or modem. Click a panel's
@@ -135,6 +148,15 @@ installed port unless `--port` is given.
 | change the port | `sudo deploy/install.sh --port 8080` |
 | remove the service (keeps `data/`) | `sudo deploy/install.sh --uninstall` |
 
+## Landing page and port 80 (nginx)
+
+`hub/` is a small landing page that lists the projects on the Pi and links to
+each one; `deploy/nginx/` has the nginx configuration that serves it at `/`
+and portmap at `/portmap/`, so the address needs no port. The step-by-step
+guide, with the reasoning behind every setting, is
+[deploy/nginx/README.md](deploy/nginx/README.md). Adding a project is one
+entry in `hub/projects.json` and one `location` block.
+
 ## Spreadsheet import
 
 ```sh
@@ -225,14 +247,20 @@ schema.py            data model: states, validation, upgrade of older files
 import_xlsx.py       spreadsheet -> data/network.json
 data/                network.example.json (committed), network.json + backups/ (ignored)
 deploy/              portmap.service (systemd unit) and install.sh
-web/index.html
+deploy/nginx/        hub.conf (nginx site) and its guide
+hub/                 landing page: index.html, hub.js, hub.css, projects.json
+SPRAWL.md            notes on the SPRAWL interface
+web/index.html       original interface
+web/sprawl.html      SPRAWL interface
 web/css/theme.css    colors, fonts, sizes (tokens)
 web/css/app.css      layout and components
+web/css/sprawl-tokens.css, web/css/sprawl.css   the SPRAWL skin
 web/js/main.js       views, routing, header, keyboard shortcuts
 web/js/model.js      data functions without DOM access (tested with node --test)
 web/js/store.js      current document, change notifications, autosave
 web/js/prefs.js      per-browser view preferences (open panels)
 web/js/api.js        load/save requests
+web/js/sprawl.js     header readouts and footer telemetry of the SPRAWL page
 web/js/deviceTypes.js
 web/js/views/        devicesView.js, racksView.js
 web/js/components/   folding panel, faceplate, hover card, port box, legend, editors,

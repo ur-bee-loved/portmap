@@ -7,12 +7,12 @@ const drawer = () => document.getElementById('drawer');
 let drawerOnClose = null;
 
 // onSubmit runs on Ctrl/Cmd+Enter inside the drawer.
-export function openDrawer({ kicker, title, accent, body, footer, onClose, onSubmit }) {
+export function openDrawer({ kicker, title, accent, state, body, footer, onClose, onSubmit }) {
   const el = drawer();
   drawerOnClose = onClose ?? null;
   el.onkeydown = onSubmit ? (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSubmit(); } : null;
   clear(el).append(
-    h('header', { class: 'drawer-head', style: accent ? { '--accent': accent } : null },
+    h('header', { class: 'drawer-head', dataset: { state }, style: accent ? { '--accent': accent } : null },
       h('div', {},
         kicker && h('div', { class: 'kicker' }, kicker),
         h('h2', { class: 'drawer-title' }, title)),

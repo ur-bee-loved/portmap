@@ -25,10 +25,12 @@ export function openPortEditor(deviceId, n) {
     value: port.state,
     options: doc.states.map((s) => ({ value: s.id, label: s.label })),
   });
-  const swatch = h('span', { class: 'state-swatch', style: { '--state': state.color } });
+  const swatch = h('span', { class: 'state-swatch', dataset: { state: state.id }, style: { '--state': state.color } });
   stateField.el.querySelector('label').prepend(swatch);
   stateField.input.addEventListener('change', () => {
-    swatch.style.setProperty('--state', stateOf(doc, stateField.input.value).color);
+    const chosen = stateOf(doc, stateField.input.value);
+    swatch.style.setProperty('--state', chosen.color);
+    swatch.dataset.state = chosen.id;
   });
 
   const collective = checkField({ label: 'Infraestrutura coletiva', checked: port.collective });
@@ -115,6 +117,7 @@ export function openPortEditor(deviceId, n) {
     kicker: `${deviceType(device.type).label} · ${device.name}`,
     title: `Port ${pad(n)}`,
     accent: state.color,
+    state: state.id,
     body: [
       h('div', { class: 'field-grid' }, stateField.el, collective.el),
       fields.map((f) => f.ui.el),
@@ -158,12 +161,12 @@ function chainView(doc, device, n, patchText) {
   const inRange = rack && p.panel <= rack.panels && p.port <= rack.ports_per_panel;
   const cell = inRange ? getCell(rack, p.panel, p.port) : null;
   const cs = cell && stateOf(doc, cell.state);
-  steps.push(h('li', { class: 'step', style: cs ? { '--state': cs.color } : null },
+  steps.push(h('li', { class: 'step', dataset: { state: cs?.id }, style: cs ? { '--state': cs.color } : null },
     h('span', { class: 'step-k' }, 'PATCH'),
     inRange
       ? h('button', { type: 'button', class: 'linkish', onclick: () => nav.openCell(p.rack, p.panel, p.port) }, patch)
       : h('span', { class: 'warn-text' }, `${patch} — ${rack ? 'outside the rack size' : `no rack "${p.rack}"`}`),
-    cs && h('span', { class: 'tag', style: { '--state': cs.color } }, cs.label)));
+    cs && h('span', { class: 'tag', dataset: { state: cs.id }, style: { '--state': cs.color } }, cs.label)));
 
   const sharing = portsUsingPatch(doc, patch).filter((r) => !(r.device === device.id && r.port === n));
   for (const r of sharing) {

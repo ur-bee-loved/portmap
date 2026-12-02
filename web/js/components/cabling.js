@@ -8,6 +8,7 @@ export function cablingTag(status) {
   const flagged = c.id === DEFAULT_CABLING;
   return h('span', {
     class: `tag${flagged ? ' flagged' : ''}`,
+    dataset: { cabling: c.id },
     style: { '--state': c.color },
     title: flagged ? 'Cabling status not identified' : `Status infra cabeada: ${c.label}`,
   }, flagged && icon(ICONS.warn, 11), c.label);
