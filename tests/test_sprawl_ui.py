@@ -65,3 +65,10 @@ def test_page_is_served():
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_each_interface_links_to_the_other():
+    classic = (WEB / "index.html").read_text(encoding="utf-8")
+    sprawl = PAGE.read_text(encoding="utf-8")
+    assert 'href="sprawl.html"' in classic and "SPRAWL UI" in classic
+    assert 'href="index.html"' in sprawl and "Classic UI" in sprawl

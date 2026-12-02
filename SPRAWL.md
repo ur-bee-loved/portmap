@@ -1,7 +1,7 @@
 # SPRAWL interface
 
 A second skin for the same app. `web/index.html` (the original interface) is
-unchanged; `web/sprawl.html` is the same page logic with the SPRAWL design
+unchanged apart from a **SPRAWL UI** button in its header; `web/sprawl.html` is the same page logic with the SPRAWL design
 system's look: a voltage header band with readouts, notched tabs, panels on a
 deck ground with registration corners, hairline edges, radius 0, uppercase mono
 labels, bracketed status words and a 2px ice focus ring.
