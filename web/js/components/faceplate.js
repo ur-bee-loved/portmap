@@ -21,7 +21,7 @@ export function faceplate(doc, device, { isMatch, onOpen }) {
       type: 'button',
       class: `jack${isMatch(n) ? '' : ' dim'}${port.collective ? ' collective' : ''}`,
       'aria-label': `Port ${n}, ${state.label}${port.name ? `, ${port.name}` : ''}`,
-      dataset: { device: device.id, port: String(n), pattern: state.pattern ?? 'solid', row: rows === 2 ? (n % 2 ? 'top' : 'bottom') : 'top' },
+      dataset: { device: device.id, port: String(n), state: state.id, pattern: state.pattern ?? 'solid', row: rows === 2 ? (n % 2 ? 'top' : 'bottom') : 'top' },
       style: { '--state': state.color },
       onclick: () => onOpen(device.id, n),
       onmouseenter: () => highlight(device.id, n, true),

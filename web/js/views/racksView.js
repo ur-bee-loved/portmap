@@ -38,10 +38,11 @@ function cellSummary(doc, patch, cell, desk, wired) {
   const state = stateOf(doc, cell.state);
   return {
     accent: state.color,
+    state: state.id,
     content: h('div', {},
       h('div', { class: 'hc-head' },
         h('span', { class: 'hc-num' }, patch),
-        h('span', { class: 'tag', style: { '--state': state.color } }, state.label)),
+        h('span', { class: 'tag', dataset: { state: state.id }, style: { '--state': state.color } }, state.label)),
       wired.length > 0 && h('div', { class: 'hc-trails' }, wired.map((r) => {
         const d = findDevice(doc, r.device);
         const name = d.port_data[String(r.port)]?.name;
@@ -95,7 +96,7 @@ function render(root) {
           type: 'button',
           class: `cell${show ? '' : ' dim'}${desk ? ' has-desk' : ''}${wired.length ? ' wired' : ''}`,
           'aria-label': `${patch}, ${state.label}${desk ? `, ${deskLabel(desk)}` : ''}`,
-          dataset: { pattern: state.pattern ?? 'solid' },
+          dataset: { pattern: state.pattern ?? 'solid', state: state.id },
           style: { '--state': state.color },
           onclick: () => openCellEditor(rack.id, pp, t),
         }, h('span', { class: 'cell-num' }, pad(t)));

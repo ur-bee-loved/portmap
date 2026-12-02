@@ -59,6 +59,7 @@ export function openCellEditor(rackId, panel, port) {
     kicker: rack.name,
     title: patch,
     accent: state.color,
+    state: cell.state,
     body: [
       stateField.el,
       note.el,

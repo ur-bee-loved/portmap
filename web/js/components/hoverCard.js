@@ -34,9 +34,10 @@ export function hoverable(el, build) {
 
 function show(el, build) {
   const c = element();
-  const { accent, content } = build();
+  const { accent, content, state } = build();
   owner = el;
   c.style.setProperty('--accent', accent);
+  c.dataset.state = state ?? '';
   c.replaceChildren(content);
   c.classList.add('measuring');
   place(el);

@@ -35,7 +35,7 @@ export function portCard(doc, device, n, { dupes, onOpen }) {
   }
   if (chain.cell && chain.cell.state !== port.state && chain.cell.state !== DEFAULT_STATE) {
     const cs = stateOf(doc, chain.cell.state);
-    trail.push(h('div', { class: 'pc-trail', style: { '--state': cs.color } },
+    trail.push(h('div', { class: 'pc-trail', dataset: { state: chain.cell.state }, style: { '--state': cs.color } },
       h('span', { class: 'dot' }), h('span', {}, `Patch: ${cs.label}`)));
   }
 
@@ -44,7 +44,7 @@ export function portCard(doc, device, n, { dupes, onOpen }) {
     tabindex: 0,
     role: 'button',
     'aria-label': `Port ${n}, ${state.label}${port.name ? `, ${port.name}` : ''}`,
-    dataset: { device: device.id, port: String(n), pattern: state.pattern ?? 'solid' },
+    dataset: { device: device.id, port: String(n), state: state.id, pattern: state.pattern ?? 'solid' },
     style: { '--state': state.color },
     onclick: () => onOpen(device.id, n),
     onkeydown: (e) => {
@@ -78,15 +78,16 @@ export function portSummary(doc, device, n) {
   if (chain.desk) trail.push(h('div', { class: 'hc-trail' }, icon(ICONS.arrow, 13), deskLabel(chain.desk) || '—', cablingTag(chain.desk.cabling)));
   if (chain.cell && chain.cell.state !== DEFAULT_STATE) {
     const cs = stateOf(doc, chain.cell.state);
-    trail.push(h('div', { class: 'hc-trail', style: { '--state': cs.color } }, h('span', { class: 'dot' }), `Patch: ${cs.label}`));
+    trail.push(h('div', { class: 'hc-trail', dataset: { state: chain.cell.state }, style: { '--state': cs.color } }, h('span', { class: 'dot' }), `Patch: ${cs.label}`));
   }
   return {
     accent: state.color,
+    state: state.id,
     content: h('div', {},
       h('div', { class: 'hc-head' },
         h('span', { class: 'hc-num' }, pad(n)),
         port.collective && h('span', { class: 'pc-crit', title: 'Infraestrutura coletiva' }, icon(ICONS.star, 13)),
-        h('span', { class: 'tag', style: { '--state': state.color } }, state.label)),
+        h('span', { class: 'tag', dataset: { state: state.id }, style: { '--state': state.color } }, state.label)),
       h('div', { class: `hc-name${port.name ? '' : ' nil'}` }, port.name || 'Unassigned'),
       port.connected && h('div', { class: 'hc-sub' }, port.connected),
       rows.length > 0 && h('div', { class: 'hc-rows' }, rows),
