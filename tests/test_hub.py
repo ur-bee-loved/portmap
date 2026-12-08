@@ -74,6 +74,31 @@ def test_every_path_project_has_a_location_block():
             assert f"location /{prefix}/ {{" in CONF_TEXT, prefix
 
 
+def path_prefixes():
+    return sorted({p["status_url"].split("/", 1)[0] for p in PROJECTS if "://" not in p["status_url"]})
+
+
+@pytest.mark.parametrize("prefix", path_prefixes())
+def test_every_path_project_redirects_its_bare_path(prefix):
+    # Without the redirect, /<prefix> would resolve the page's relative links against /.
+    assert f"location = /{prefix} {{" in CONF_TEXT
+    assert f"return 301 /{prefix}/;" in CONF_TEXT
+
+
+def test_each_project_has_its_own_local_port():
+    blocks = dict(re.findall(r"location /([\w-]+)/ \{[^}]*?proxy_pass http://127\.0\.0\.1:(\d+)/;", CONF_TEXT))
+    assert set(blocks) == set(path_prefixes())
+    assert len(set(blocks.values())) == len(blocks)
+    assert blocks["portmap"] == "8765"
+    # The convention for the projects after portmap: 8766 to 8799, on 127.0.0.1 only.
+    assert all(8766 <= int(port) <= 8799 for name, port in blocks.items() if name != "portmap")
+
+
+def test_netaudit_points_at_the_port_its_service_uses():
+    # netaudit's deploy/netaudit.service sets NW_WEB_PORT=8766.
+    assert re.search(r"location /netaudit/ \{[^}]*proxy_pass http://127\.0\.0\.1:8766/;", CONF_TEXT)
+
+
 @pytest.mark.skipif(shutil.which("nginx") is None, reason="nginx is not installed")
 def test_nginx_accepts_the_configuration(tmp_path):
     # A high port and no IPv6, so the check also passes without root and without IPv6.
