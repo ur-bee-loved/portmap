@@ -8,7 +8,7 @@ export function legend(doc, hiddenStates, onToggle) {
       class: `chip${hiddenStates.has(s.id) ? ' off' : ''}`,
       'aria-pressed': String(!hiddenStates.has(s.id)),
       style: { '--state': s.color },
-      dataset: { pattern: s.pattern ?? 'solid' },
+      dataset: { pattern: s.pattern ?? 'solid', state: s.id },
       onclick: () => onToggle(s.id),
     }, h('span', { class: 'swatch' }), s.label)));
 }
@@ -18,6 +18,7 @@ export function stateBar(doc, counts, total) {
   return h('div', { class: 'state-bar', role: 'img', 'aria-label': doc.states.filter((s) => counts[s.id]).map((s) => `${counts[s.id]} ${s.label}`).join(', ') },
     doc.states.filter((s) => counts[s.id]).map((s) => h('span', {
       title: `${s.label}: ${counts[s.id]}`,
+      dataset: { state: s.id },
       style: { '--state': s.color, flex: String(counts[s.id] / total) },
     })));
 }

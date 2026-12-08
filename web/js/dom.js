@@ -28,7 +28,9 @@ function applyAttrs(el, attrs) {
   for (const [k, v] of Object.entries(attrs)) {
     if (v == null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k === 'dataset') {
+      for (const [name, value] of Object.entries(v)) if (value != null) el.dataset[name] = value;
+    }
     else if (k === 'value') el.value = v;
     else if (k === 'style' && typeof v === 'object') {
       for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
