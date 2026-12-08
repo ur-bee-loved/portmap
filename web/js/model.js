@@ -1,16 +1,18 @@
 // Pure data functions: no DOM access, so they run in the browser and under `node --test`.
 
+import { t } from './i18n.js';
+
 export const DEFAULT_STATE = 'unidentified';
 
 // Editable port fields. The editor and the port cards are both built from this
 // list, so a new field only needs a new entry here.
 export const PORT_FIELDS = [
-  { key: 'name', label: 'Reference name', kind: 'text', card: true },
-  { key: 'connected', label: 'Connected device', kind: 'text', card: true, suggestions: 'connected' },
-  { key: 'ip', label: 'IP address', kind: 'ip', card: true, placeholder: '192.168.0.10' },
-  { key: 'mac', label: 'MAC address', kind: 'mac', card: true, placeholder: 'AA:BB:CC:DD:EE:FF' },
-  { key: 'patch', label: 'Patch panel', kind: 'patch', card: true, placeholder: 'R1 PP8 T05' },
-  { key: 'note', label: 'Note', kind: 'textarea', card: false },
+  { key: 'name', labelKey: 'field.name', kind: 'text', card: true },
+  { key: 'connected', labelKey: 'field.connected', kind: 'text', card: true, suggestions: 'connected' },
+  { key: 'ip', labelKey: 'field.ip', kind: 'ip', card: true, placeholder: '192.168.0.10' },
+  { key: 'mac', labelKey: 'field.mac', kind: 'mac', card: true, placeholder: 'AA:BB:CC:DD:EE:FF' },
+  { key: 'patch', labelKey: 'field.patch', kind: 'patch', card: true, placeholder: 'R1 PP8 T05' },
+  { key: 'note', labelKey: 'field.note', kind: 'textarea', card: false },
 ];
 
 // The one desk record a patch position can have: its physical place.
@@ -71,14 +73,14 @@ export function normalizeField(kind, raw) {
   if (!text) return { value: '' };
   switch (kind) {
     case 'ip':
-      return isValidIPv4(text) ? { value: text } : { error: 'Expected an IPv4 address like 192.168.0.10' };
+      return isValidIPv4(text) ? { value: text } : { error: t('error.ip') };
     case 'mac': {
       const mac = normalizeMac(text);
-      return mac ? { value: mac } : { error: 'Expected 12 hex digits, e.g. AA:BB:CC:DD:EE:FF' };
+      return mac ? { value: mac } : { error: t('error.mac') };
     }
     case 'patch': {
       const p = parsePatch(text);
-      return p ? { value: formatPatch(p) } : { error: 'Expected rack, panel and port, e.g. R1 PP8 T05' };
+      return p ? { value: formatPatch(p) } : { error: t('error.patch') };
     }
     default:
       return { value: text };
@@ -90,7 +92,7 @@ export function stateMap(doc) {
 }
 
 export function stateOf(doc, id) {
-  return stateMap(doc).get(id) ?? { id, label: id || 'Unknown', color: '#6b7280', pattern: 'solid' };
+  return stateMap(doc).get(id) ?? { id, label: id || t('state.unknown'), color: '#6b7280', pattern: 'solid' };
 }
 
 export function findDevice(doc, id) {

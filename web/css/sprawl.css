@@ -581,3 +581,7 @@ p.hint { margin: 0 0 var(--space-8); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Text the stylesheet itself draws, in Portuguese. */
+:lang(pt) .empty-state::before { content: "// VAZIO"; }
+:lang(pt) .hc-note::before { content: "// OBS."; }

@@ -1,8 +1,9 @@
 import { h } from '../dom.js';
+import { t } from '../i18n.js';
 
 // State legend that doubles as a filter: clicking a chip hides or shows that state.
 export function legend(doc, hiddenStates, onToggle) {
-  return h('div', { class: 'legend', role: 'group', 'aria-label': 'Port states' },
+  return h('div', { class: 'legend', role: 'group', 'aria-label': t('legend.label') },
     doc.states.map((s) => h('button', {
       type: 'button',
       class: `chip${hiddenStates.has(s.id) ? ' off' : ''}`,

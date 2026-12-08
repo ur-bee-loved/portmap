@@ -240,6 +240,10 @@ any future project: it must use relative links to live under a path.
    sudo cp -r ~/portmap/hub/. /var/www/hub/ && sudo cp ~/portmap/deploy/nginx/hub.conf /etc/nginx/sites-available/hub && sudo nginx -t && sudo systemctl reload nginx
    ```
 
+The name, description and link labels may also be written per language, as
+`{ "en": "...", "pt": "..." }` instead of a string; the landing page shows the
+one for its current language (and falls back to English).
+
 A project that cannot work under a path (it uses links that start with `/`)
 can keep its own port instead. Skip step 2 and write the entry with
 `{host}`, which the page replaces with the name it was opened by:

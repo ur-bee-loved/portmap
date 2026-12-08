@@ -33,6 +33,33 @@ Each has a button in its header that opens the other (**SPRAWL UI** and
 **Classic UI**). Both read and save the same data file, so you can switch
 at any time.
 
+## Languages
+
+Both interfaces and the landing page come in English and Portuguese (Brazil).
+
+- **Which one opens:** the first visit follows the browser's language
+  (Portuguese for `pt`, English for anything else). The button in the header
+  (**Português** / **English**) switches, and the choice is remembered in that
+  browser. `?lang=pt` or `?lang=en` in the address forces one and remembers it.
+- **Shared choice:** the landing page and portmap use the same setting, so when
+  both are served from one address (the nginx setup), switching in one switches
+  the other.
+- **What is translated:** every label, button, message and tooltip of the
+  interface. IT terms people say in English (switch, patch panel, rack, uplink,
+  IP, MAC) stay in English; labels the spreadsheet already uses (Setor, Mesa,
+  Baia, Letra, Status infra cabeada, Infraestrutura coletiva) are Portuguese in
+  both languages, as are the state names stored in the data file.
+- **What is not:** your data (device names, notes, the example data), the
+  detail text of errors that come from the server, and the values saved in
+  "Connected device" (the field only *suggests* translated kinds).
+- **Adding a language:** copy `web/js/i18n/en.js` to `web/js/i18n/<code>.js`,
+  translate the values, add it to `dictionaries` and `LANGUAGES` in
+  `web/js/i18n.js`, and add a block to `hub/strings.js`. The tests fail until
+  every key exists in every language with the same `{placeholders}`.
+- **Changing a text:** edit it in `web/js/i18n/en.js` and `pt.js` (a key looked
+  up with `t('key')`, or `tn('key', n)` for plurals). Text written in the HTML
+  files carries `data-i18n="key"`.
+
 ## Using it
 
 - **Devices** view: one panel per switch, router or modem. Click a panel's
@@ -248,7 +275,7 @@ import_xlsx.py       spreadsheet -> data/network.json
 data/                network.example.json (committed), network.json + backups/ (ignored)
 deploy/              portmap.service (systemd unit) and install.sh
 deploy/nginx/        hub.conf (nginx site) and its guide
-hub/                 landing page: index.html, hub.js, hub.css, projects.json
+hub/                 landing page: index.html, hub.js, hub.css, strings.js, projects.json
 SPRAWL.md            notes on the SPRAWL interface
 web/index.html       original interface
 web/sprawl.html      SPRAWL interface
@@ -260,6 +287,7 @@ web/js/model.js      data functions without DOM access (tested with node --test)
 web/js/store.js      current document, change notifications, autosave
 web/js/prefs.js      per-browser view preferences (open panels)
 web/js/api.js        load/save requests
+web/js/i18n.js       language choice and lookup; dictionaries in web/js/i18n/
 web/js/sprawl.js     header readouts and footer telemetry of the SPRAWL page
 web/js/deviceTypes.js
 web/js/views/        devicesView.js, racksView.js

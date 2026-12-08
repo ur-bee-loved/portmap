@@ -1,4 +1,5 @@
 import { h, icon, ICONS } from '../dom.js';
+import { t } from '../i18n.js';
 import { setExpanded } from '../store.js';
 
 // A device or rack panel that folds into its header. The body is built only
@@ -15,7 +16,7 @@ export function collapsiblePanel({ key, open, iconPath, title, sub, bar, actions
         class: 'panel-toggle',
         'aria-expanded': String(open),
         'aria-controls': bodyId,
-        title: open ? 'Collapse' : 'Expand',
+        title: open ? t('panel.collapse') : t('panel.expand'),
         onclick: () => setExpanded([key], !open),
       },
       h('span', { class: 'chevron' }, icon(ICONS.chevron, 18)),
@@ -31,6 +32,6 @@ export function collapsiblePanel({ key, open, iconPath, title, sub, bar, actions
 // "Expand all / Collapse all" pair for a view's toolbar.
 export function foldAllButtons(keys) {
   return h('div', { class: 'fold-all' },
-    h('button', { type: 'button', class: 'btn ghost small', onclick: () => setExpanded(keys, true) }, icon(ICONS.expand, 14), 'Expand all'),
-    h('button', { type: 'button', class: 'btn ghost small', onclick: () => setExpanded(keys, false) }, icon(ICONS.collapse, 14), 'Collapse all'));
+    h('button', { type: 'button', class: 'btn ghost small', onclick: () => setExpanded(keys, true) }, icon(ICONS.expand, 14), t('panel.expandAll')),
+    h('button', { type: 'button', class: 'btn ghost small', onclick: () => setExpanded(keys, false) }, icon(ICONS.collapse, 14), t('panel.collapseAll')));
 }

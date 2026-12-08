@@ -1,4 +1,5 @@
 import { h, icon, ICONS } from '../dom.js';
+import { t } from '../i18n.js';
 import { DEFAULT_CABLING, cablingOf } from '../model.js';
 
 // "Status infra cabeada" as a tag. An empty or unidentified status is flagged
@@ -10,6 +11,6 @@ export function cablingTag(status) {
     class: `tag${flagged ? ' flagged' : ''}`,
     dataset: { cabling: c.id },
     style: { '--state': c.color },
-    title: flagged ? 'Cabling status not identified' : `Status infra cabeada: ${c.label}`,
+    title: flagged ? t('cabling.unidentifiedTitle') : `Status infra cabeada: ${c.label}`,
   }, flagged && icon(ICONS.warn, 11), c.label);
 }

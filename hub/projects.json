@@ -4,11 +4,23 @@
     {
       "id": "portmap",
       "name": "Portmap",
-      "description": "Switch ports, patch panels and desks: what is plugged in where, with its IP and MAC.",
+      "description": {
+        "en": "Switch ports, patch panels and desks: what is plugged in where, with its IP and MAC.",
+        "pt": "Portas de switch, patch panels e mesas: o que está ligado onde, com IP e MAC."
+      },
       "status_url": "portmap/",
       "links": [
-        { "label": "Classic", "href": "portmap/" },
-        { "label": "SPRAWL", "href": "portmap/sprawl.html" }
+        {
+          "label": {
+            "en": "Classic",
+            "pt": "Clássico"
+          },
+          "href": "portmap/"
+        },
+        {
+          "label": "SPRAWL",
+          "href": "portmap/sprawl.html"
+        }
       ]
     },
     {

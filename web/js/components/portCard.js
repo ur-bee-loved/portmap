@@ -1,4 +1,5 @@
 import { h, icon, ICONS } from '../dom.js';
+import { t } from '../i18n.js';
 import { DEFAULT_STATE, PORT_FIELDS, chainFor, stateOf } from '../model.js';
 import { cablingTag } from './cabling.js';
 
@@ -23,7 +24,7 @@ export function portCard(doc, device, n, { dupes, onOpen }) {
     h('div', { class: `pc-row${dupes.has(f.key) ? ' dupe' : ''}` },
       h('span', { class: 'pc-key' }, META_LABELS[f.key]),
       h('span', { class: `pc-val mono${port[f.key] ? '' : ' nil'}` }, port[f.key] || '—'),
-      dupes.has(f.key) && h('span', { class: 'pc-flag', title: `This ${META_LABELS[f.key]} is also used by another port` }, icon(ICONS.warn, 13))));
+      dupes.has(f.key) && h('span', { class: 'pc-flag', title: t('port.shared', { field: META_LABELS[f.key] }) }, icon(ICONS.warn, 13))));
 
   const trail = [];
   if (chain.link) {
@@ -36,14 +37,14 @@ export function portCard(doc, device, n, { dupes, onOpen }) {
   if (chain.cell && chain.cell.state !== port.state && chain.cell.state !== DEFAULT_STATE) {
     const cs = stateOf(doc, chain.cell.state);
     trail.push(h('div', { class: 'pc-trail', dataset: { state: chain.cell.state }, style: { '--state': cs.color } },
-      h('span', { class: 'dot' }), h('span', {}, `Patch: ${cs.label}`)));
+      h('span', { class: 'dot' }), h('span', {}, t('patch.state', { state: cs.label }))));
   }
 
   const card = h('article', {
     class: `port-card${empty ? ' empty' : ''}`,
     tabindex: 0,
     role: 'button',
-    'aria-label': `Port ${n}, ${state.label}${port.name ? `, ${port.name}` : ''}`,
+    'aria-label': `${t('port.aria', { n, state: state.label })}${port.name ? `, ${port.name}` : ''}`,
     dataset: { device: device.id, port: String(n), state: state.id, pattern: state.pattern ?? 'solid' },
     style: { '--state': state.color },
     onclick: () => onOpen(device.id, n),
@@ -56,10 +57,10 @@ export function portCard(doc, device, n, { dupes, onOpen }) {
   },
   h('div', { class: 'pc-head' },
     h('span', { class: 'pc-num' }, pad(n)),
-    port.collective && h('span', { class: 'pc-crit', title: 'Infraestrutura coletiva' }, icon(ICONS.star, 13)),
-    port.note && h('span', { class: 'pc-note', title: port.note }, 'NOTE'),
+    port.collective && h('span', { class: 'pc-crit', title: t('port.collective') }, icon(ICONS.star, 13)),
+    port.note && h('span', { class: 'pc-note', title: port.note }, t('port.noteBadge')),
     h('span', { class: 'pc-state' }, state.label)),
-  h('div', { class: `pc-name${port.name ? '' : ' nil'}` }, port.name || 'Unassigned'),
+  h('div', { class: `pc-name${port.name ? '' : ' nil'}` }, port.name || t('port.unassigned')),
   h('div', { class: 'pc-connected' }, port.connected || ' '),
   h('div', { class: 'pc-meta' }, metaRows),
   trail.length > 0 && h('div', { class: 'pc-trails' }, trail));
@@ -78,7 +79,7 @@ export function portSummary(doc, device, n) {
   if (chain.desk) trail.push(h('div', { class: 'hc-trail' }, icon(ICONS.arrow, 13), deskLabel(chain.desk) || '—', cablingTag(chain.desk.cabling)));
   if (chain.cell && chain.cell.state !== DEFAULT_STATE) {
     const cs = stateOf(doc, chain.cell.state);
-    trail.push(h('div', { class: 'hc-trail', dataset: { state: chain.cell.state }, style: { '--state': cs.color } }, h('span', { class: 'dot' }), `Patch: ${cs.label}`));
+    trail.push(h('div', { class: 'hc-trail', dataset: { state: chain.cell.state }, style: { '--state': cs.color } }, h('span', { class: 'dot' }), t('patch.state', { state: cs.label })));
   }
   return {
     accent: state.color,
@@ -86,13 +87,13 @@ export function portSummary(doc, device, n) {
     content: h('div', {},
       h('div', { class: 'hc-head' },
         h('span', { class: 'hc-num' }, pad(n)),
-        port.collective && h('span', { class: 'pc-crit', title: 'Infraestrutura coletiva' }, icon(ICONS.star, 13)),
+        port.collective && h('span', { class: 'pc-crit', title: t('port.collective') }, icon(ICONS.star, 13)),
         h('span', { class: 'tag', dataset: { state: state.id }, style: { '--state': state.color } }, state.label)),
-      h('div', { class: `hc-name${port.name ? '' : ' nil'}` }, port.name || 'Unassigned'),
+      h('div', { class: `hc-name${port.name ? '' : ' nil'}` }, port.name || t('port.unassigned')),
       port.connected && h('div', { class: 'hc-sub' }, port.connected),
       rows.length > 0 && h('div', { class: 'hc-rows' }, rows),
       trail.length > 0 && h('div', { class: 'hc-trails' }, trail),
       port.note && h('div', { class: 'hc-note' }, port.note),
-      h('div', { class: 'hc-hint' }, 'Click to edit')),
+      h('div', { class: 'hc-hint' }, t('hint.edit'))),
   };
 }

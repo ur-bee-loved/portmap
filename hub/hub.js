@@ -1,13 +1,54 @@
 // Landing page. One card per project in projects.json. A card's status comes
 // from a real request to the project's status_url, so it shows what answers
 // right now; nothing here is decorative.
+//
+// Names, descriptions and link labels in projects.json may be a plain string or
+// an object per language: { "en": "...", "pt": "..." }.
 
-const STATUS = {
-  checking: { glyph: '○', word: 'CHECKING' },
-  online: { glyph: '●', word: 'ONLINE' },
-  down: { glyph: '✕', word: 'NO ANSWER' },
-};
+import STRINGS from './strings.js';
+
+const LANGUAGES = { en: { name: 'English', tag: 'en' }, pt: { name: 'Português', tag: 'pt-BR' } };
+const STORAGE_KEY = 'ui-lang'; // the same key portmap uses: one choice for both when they share an address
+const GLYPH = { checking: '○', online: '●', down: '✕' };
+const STATUS_KEY = { checking: 'hub.checking', online: 'hub.up', down: 'hub.down' };
 const pad = (n) => String(n).padStart(2, '0');
+
+function stored() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function remember(code) {
+  try {
+    localStorage.setItem(STORAGE_KEY, code);
+  } catch {
+    // The choice then lasts only until the page is closed.
+  }
+}
+
+// ?lang=pt, else the remembered choice, else the browser's language, else English.
+function detect() {
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked in LANGUAGES) {
+    remember(asked);
+    return asked;
+  }
+  if (stored() in LANGUAGES) return stored();
+  for (const tag of navigator.languages ?? [navigator.language]) {
+    const base = String(tag).toLowerCase().split('-')[0];
+    if (base in LANGUAGES) return base;
+  }
+  return 'en';
+}
+
+let lang = detect();
+const t = (key, params = {}) =>
+  (STRINGS[lang][key] ?? STRINGS.en[key] ?? key).replace(/\{(\w+)\}/g, (m, name) => (name in params ? params[name] : m));
+const other = () => (lang === 'en' ? 'pt' : 'en');
+const pick = (value) => (typeof value === 'string' ? value : value?.[lang] ?? value?.en ?? Object.values(value ?? {})[0] ?? '');
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -42,53 +83,66 @@ async function isUp(url) {
   }
 }
 
-function setStatus(card, state) {
-  card.dataset.status = state;
-  card.querySelector('.card__status').textContent = `${STATUS[state].glyph} ${STATUS[state].word}`;
-}
-
-function projectCard(project) {
+function projectCard(project, state) {
   const links = el('div', { class: 'card__links' },
-    ...(project.links ?? []).map((l) => el('a', { class: 'btn', href: resolve(l.href) }, l.label)));
-  const card = el('article', { class: 'card', 'data-status': 'checking', 'aria-label': project.name },
+    ...(project.links ?? []).map((l) => el('a', { class: 'btn', href: resolve(l.href) }, pick(l.label))));
+  return el('article', { class: 'card', 'data-status': state, 'aria-label': pick(project.name) },
     el('header', { class: 'card__head' },
-      el('h2', { class: 'card__title' }, project.name),
-      el('span', { class: 'card__status', role: 'status' }, `${STATUS.checking.glyph} ${STATUS.checking.word}`)),
+      el('h2', { class: 'card__title' }, pick(project.name)),
+      el('span', { class: 'card__status', role: 'status' }, `${GLYPH[state]} ${t(STATUS_KEY[state])}`)),
     el('div', { class: 'card__body' },
-      project.description ? el('p', { class: 'card__text' }, project.description) : null,
+      project.description ? el('p', { class: 'card__text' }, pick(project.description)) : null,
       links));
-  return card;
 }
 
-function render(readouts, total, online) {
-  readouts.replaceChildren(readout('Projects', pad(total)), readout('Online', `${pad(online)}/${pad(total)}`));
+let data = null;
+const up = new Map(); // project id -> true | false; missing while it is being checked
+let failure = '';
+
+function draw() {
+  document.documentElement.lang = LANGUAGES[lang].tag;
+  document.querySelector('[data-i18n="hub.prompt"]').textContent = t('hub.prompt');
+  document.getElementById('readouts').setAttribute('aria-label', t('hub.totals'));
+  document.getElementById('host').textContent = t('hub.host', { host: location.host });
+  const button = document.getElementById('lang');
+  button.textContent = LANGUAGES[other()].name;
+  button.title = t('hub.language');
+
+  const grid = document.getElementById('projects');
+  const readouts = document.getElementById('readouts');
+  if (failure) {
+    grid.replaceChildren(el('p', { class: 'notice notice--fault' }, `✕ ${t('hub.loadFailed', { error: failure })}`));
+    return;
+  }
+  if (!data) return;
+  const projects = Array.isArray(data.projects) ? data.projects : [];
+  document.getElementById('title').textContent = pick(data.title) || 'Hub';
+  document.title = `${pick(data.title) || 'Hub'} // ${t('hub.projects').toLowerCase()}`;
+  const online = projects.filter((p) => up.get(p.id) === true).length;
+  readouts.replaceChildren(readout(t('hub.projects'), pad(projects.length)), readout(t('hub.online'), `${pad(online)}/${pad(projects.length)}`));
+  grid.replaceChildren(...projects.map((p) => projectCard(p, !up.has(p.id) ? 'checking' : up.get(p.id) ? 'online' : 'down')));
 }
 
 async function main() {
-  const grid = document.getElementById('projects');
-  const readouts = document.getElementById('readouts');
-  document.getElementById('host').textContent = `HOST ${location.host}`;
-  let data;
+  document.getElementById('lang').addEventListener('click', () => {
+    lang = other();
+    remember(lang);
+    draw();
+  });
+  draw();
   try {
     const res = await fetch('projects.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     data = await res.json();
   } catch (err) {
-    grid.append(el('p', { class: 'notice notice--fault' }, `✕ Cannot load projects.json (${err.message})`));
+    failure = err.message;
+    draw();
     return;
   }
-  document.getElementById('title').textContent = data.title || 'Hub';
-  document.title = `${data.title || 'Hub'} // projects`;
-  const projects = Array.isArray(data.projects) ? data.projects : [];
-  let online = 0;
-  render(readouts, projects.length, online);
-  await Promise.all(projects.map(async (project) => {
-    const card = projectCard(project);
-    grid.append(card);
-    const up = await isUp(project.status_url ?? project.links?.[0]?.href ?? '');
-    setStatus(card, up ? 'online' : 'down');
-    if (up) online += 1;
-    render(readouts, projects.length, online);
+  draw();
+  await Promise.all((data.projects ?? []).map(async (project) => {
+    up.set(project.id, await isUp(project.status_url ?? project.links?.[0]?.href ?? ''));
+    draw();
   }));
 }
 

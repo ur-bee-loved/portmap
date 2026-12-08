@@ -1,4 +1,5 @@
 import { h, clear, icon, ICONS } from '../dom.js';
+import { t } from '../i18n.js';
 
 // Side drawer, modal dialog and toast notifications. Each uses one element in
 // index.html (#drawer, #dialog, #toasts).
@@ -16,7 +17,7 @@ export function openDrawer({ kicker, title, accent, state, body, footer, onClose
       h('div', {},
         kicker && h('div', { class: 'kicker' }, kicker),
         h('h2', { class: 'drawer-title' }, title)),
-      h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: closeDrawer }, icon(ICONS.close))),
+      h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('common.close'), onclick: closeDrawer }, icon(ICONS.close))),
     h('div', { class: 'drawer-body' }, body),
     footer && h('footer', { class: 'drawer-foot' }, footer),
   );
@@ -64,7 +65,7 @@ export function openDialog({ title, body, actions, target = 'dialog' }) {
   return close;
 }
 
-export function confirmDialog(title, message, { danger = false, confirmLabel = 'Confirm' } = {}) {
+export function confirmDialog(title, message, { danger = false, confirmLabel = t('common.confirm') } = {}) {
   return new Promise((resolve) => {
     const dlg = document.getElementById('confirm');
     let answered = false;
@@ -74,7 +75,7 @@ export function confirmDialog(title, message, { danger = false, confirmLabel = '
       title,
       body: h('p', {}, message),
       actions: [
-        { label: 'Cancel', onClick: () => { answered = true; resolve(false); } },
+        { label: t('common.cancel'), onClick: () => { answered = true; resolve(false); } },
         { label: confirmLabel, kind: danger ? 'danger' : 'primary', onClick: () => { answered = true; resolve(true); } },
       ],
     });

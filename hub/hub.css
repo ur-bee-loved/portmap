@@ -23,7 +23,10 @@ body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; back
 .prompt__mark::after { content: ""; display: inline-block; width: 0.6em; height: 2px; margin-left: 2px; background: currentColor; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .slab { margin: 0; font: 900 clamp(44px, 7vw, 84px)/0.9 var(--font-display); font-stretch: 125%; letter-spacing: -0.01em; text-transform: uppercase; }
-.readouts { display: flex; gap: 32px; }
+.readouts { display: flex; gap: 32px; margin-left: auto; }
+.lang { height: 44px; padding: 0 20px; background: var(--void); border: 2px solid var(--void); color: var(--flash); font: 800 13px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.lang:hover { background: var(--flash); color: var(--void); }
+.band :focus-visible { outline-color: var(--void); }
 .readout { display: inline-flex; flex-direction: column; gap: 4px; }
 .readout__value { font: 800 40px/1 var(--font-mono); letter-spacing: -0.02em; }
 .readout__label { font: 700 11px/1.2 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
