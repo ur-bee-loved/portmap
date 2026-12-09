@@ -1,4 +1,5 @@
 import { h, icon, ICONS } from '../dom.js';
+import { t, tn } from '../i18n.js';
 import { DEFAULT_STATE, cablingOf, cellKey, deskAt, findDevice, getCell, portsUsingPatch, stateOf } from '../model.js';
 import { store, isExpanded, toggleHiddenState } from '../store.js';
 import { legend, stateBar } from '../components/legend.js';
@@ -11,7 +12,7 @@ import { deskLabel, pad } from '../components/portCard.js';
 
 export const racksView = {
   id: 'racks',
-  label: 'Racks',
+  labelKey: 'view.racks',
   icon: ICONS.rack,
   render,
 };
@@ -50,9 +51,9 @@ function cellSummary(doc, patch, cell, desk, wired) {
       })),
       desk && h('div', { class: 'hc-trails' },
         h('div', { class: 'hc-trail' }, icon(ICONS.arrow, 13), deskLabel(desk) || '—', cablingTag(desk.cabling))),
-      !wired.length && !desk && h('div', { class: 'hc-sub muted' }, 'No device port or desk recorded'),
+      !wired.length && !desk && h('div', { class: 'hc-sub muted' }, t('racks.nothing')),
       cell.note && h('div', { class: 'hc-note' }, cell.note),
-      h('div', { class: 'hc-hint' }, 'Click to edit')),
+      h('div', { class: 'hc-hint' }, t('hint.edit'))),
   };
 }
 
@@ -63,15 +64,15 @@ function render(root) {
   root.append(h('div', { class: 'view-bar' },
     legend(doc, ui.hiddenStates, toggleHiddenState),
     h('div', { class: 'rack-keys' },
-      h('span', { class: 'key' }, h('i', { class: 'mark desk' }), 'Desk recorded'),
-      h('span', { class: 'key' }, h('i', { class: 'mark wired' }), 'Wired to a device port')),
+      h('span', { class: 'key' }, h('i', { class: 'mark desk' }), t('racks.keyDesk')),
+      h('span', { class: 'key' }, h('i', { class: 'mark wired' }), t('racks.keyWired'))),
     h('div', { class: 'view-actions' },
       doc.racks.length > 1 && foldAllButtons(doc.racks.map((r) => `rack:${r.id}`)),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => rackDialog() }, icon(ICONS.plus, 16), 'Add rack'))));
+      h('button', { type: 'button', class: 'btn primary', onclick: () => rackDialog() }, icon(ICONS.plus, 16), t('racks.add')))));
 
   if (!doc.racks.length) {
-    root.append(h('div', { class: 'empty-state' }, h('p', {}, 'No racks yet.'),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => rackDialog() }, 'Add a rack')));
+    root.append(h('div', { class: 'empty-state' }, h('p', {}, t('racks.empty')),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => rackDialog() }, t('racks.addOne'))));
     return;
   }
 
@@ -82,9 +83,9 @@ function render(root) {
     const panels = [];
     for (let pp = 1; pp <= rack.panels; pp++) {
       const cells = [];
-      for (let t = 1; t <= rack.ports_per_panel; t++) {
-        const patch = `${rack.id} ${cellKey(pp, t)}`;
-        const cell = getCell(rack, pp, t);
+      for (let slot = 1; slot <= rack.ports_per_panel; slot++) {
+        const patch = `${rack.id} ${cellKey(pp, slot)}`;
+        const cell = getCell(rack, pp, slot);
         const state = stateOf(doc, cell.state);
         const desk = deskAt(doc, patch);
         const wired = portsUsingPatch(doc, patch);
@@ -98,8 +99,8 @@ function render(root) {
           'aria-label': `${patch}, ${state.label}${desk ? `, ${deskLabel(desk)}` : ''}`,
           dataset: { pattern: state.pattern ?? 'solid', state: state.id },
           style: { '--state': state.color },
-          onclick: () => openCellEditor(rack.id, pp, t),
-        }, h('span', { class: 'cell-num' }, pad(t)));
+          onclick: () => openCellEditor(rack.id, pp, slot),
+        }, h('span', { class: 'cell-num' }, pad(slot)));
         hoverable(el, () => cellSummary(doc, patch, cell, desk, wired));
         cells.push(el);
       }
@@ -121,14 +122,14 @@ function render(root) {
       sub: [
         h('span', { class: 'mono' }, rack.id),
         h('span', {}, `${rack.panels} × ${rack.ports_per_panel}`),
-        h('span', { class: 'accent' }, `${identified} IDENTIFIED`),
-        h('span', {}, `${withDesk} WITH DESKS`),
-        q && h('span', { class: 'hits' }, `${hits} MATCH${hits === 1 ? '' : 'ES'}`),
+        h('span', { class: 'accent' }, tn('devices.identified', identified)),
+        h('span', {}, tn('racks.withDesks', withDesk)),
+        q && h('span', { class: 'hits' }, tn('devices.matches', hits)),
       ],
       bar: stateBar(doc, counts, total),
       actions: [
-        h('button', { type: 'button', class: 'icon-btn', title: `Edit ${rack.name}`, onclick: stop(() => rackDialog(rack.id)) }, icon(ICONS.edit)),
-        h('button', { type: 'button', class: 'icon-btn danger', title: `Delete ${rack.name}`, onclick: stop(() => deleteRack(rack.id)) }, icon(ICONS.trash)),
+        h('button', { type: 'button', class: 'icon-btn', title: t('common.edit', { name: rack.name }), onclick: stop(() => rackDialog(rack.id)) }, icon(ICONS.edit)),
+        h('button', { type: 'button', class: 'icon-btn danger', title: t('common.deleteItem', { name: rack.name }), onclick: stop(() => deleteRack(rack.id)) }, icon(ICONS.trash)),
       ],
       body: () => h('div', { class: 'rack-scroll' }, h('div', { class: 'rack-frame' }, panels)),
     }));

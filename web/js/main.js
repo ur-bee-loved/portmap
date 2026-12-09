@@ -2,6 +2,7 @@ import { h, clear, icon, ICONS } from './dom.js';
 import { loadNetwork } from './api.js';
 import { store, init, subscribe, setUi, setExpanded, replaceDoc, flush } from './store.js';
 import { nav } from './nav.js';
+import { LANGUAGES, applyStatic, onLanguageChange, otherLanguage, setLanguage, t } from './i18n.js';
 import { closeDrawer, isDrawerOpen, confirmDialog, toast } from './components/overlay.js';
 import { openPortEditor } from './components/portEditor.js';
 import { hide as hideHoverCard } from './components/hoverCard.js';
@@ -24,7 +25,7 @@ function renderTabs() {
     href: `#${v.id}`,
     class: `tab${v.id === store.ui.view ? ' active' : ''}`,
     'aria-current': v.id === store.ui.view ? 'page' : null,
-  }, icon(v.icon, 16), v.label)));
+  }, icon(v.icon, 16), t(v.labelKey))));
 }
 
 function renderView() {
@@ -35,26 +36,45 @@ function renderView() {
   window.scrollTo(0, y);
 }
 
-const STATUS_TEXT = {
-  saved: 'SYNCED',
-  pending: 'EDITED',
-  saving: 'SAVING',
-  error: 'SAVE FAILED',
-  conflict: 'CONFLICT',
-};
-
-function renderStatus() {
+function renderStatusText() {
   const { saveStatus, saveError } = store.ui;
   const el = $('status');
   el.dataset.status = saveStatus;
-  el.title = saveError || (saveStatus === 'saved' ? `Saved to the server (revision ${store.doc.revision ?? 0})` : '');
-  el.textContent = STATUS_TEXT[saveStatus];
+  el.title = saveError || (saveStatus === 'saved' && store.doc ? t('status.saved.title', { n: store.doc.revision ?? 0 }) : '');
+  el.textContent = t(`status.${saveStatus}`);
+}
+
+// Errors also pop a toast, once per change of status (not on every redraw).
+function renderStatus() {
+  const { saveStatus, saveError } = store.ui;
+  renderStatusText();
   if (saveStatus === 'error') {
-    toast(`Not saved: ${saveError}`, { kind: 'error', timeout: 0, action: { label: 'Retry', onClick: flush } });
+    toast(t('toast.notSaved', { error: saveError }), { kind: 'error', timeout: 0, action: { label: t('common.retry'), onClick: flush } });
   } else if (saveStatus === 'conflict') {
-    toast('The data file changed elsewhere (another tab or an import). Reload to continue; your last edit is not saved.',
-      { kind: 'error', timeout: 0, action: { label: 'Reload', onClick: () => location.reload() } });
+    toast(t('toast.conflict'), { kind: 'error', timeout: 0, action: { label: t('common.reload'), onClick: () => location.reload() } });
   }
+}
+
+function renderSite() {
+  $('site').textContent = store.doc?.site || t('site.default');
+}
+
+function renderLanguageButton() {
+  const el = $('lang');
+  if (!el) return;
+  el.textContent = LANGUAGES[otherLanguage()].name;
+  el.title = t('header.language.title');
+}
+
+// Everything built from JavaScript, after the language or the data changed.
+function renderAll() {
+  hideHoverCard();
+  renderTabs();
+  renderView();
+  renderBanner();
+  renderStatusText();
+  renderSite();
+  renderLanguageButton();
 }
 
 function renderBanner() {
@@ -62,9 +82,8 @@ function renderBanner() {
   el.hidden = store.source !== 'example';
   if (!el.hidden) {
     clear(el).append(
-      h('strong', {}, 'EXAMPLE DATA'),
-      h('span', {}, ' — data/network.json does not exist yet. Run ', h('code', {}, 'python3 import_xlsx.py your.xlsx'),
-        ' to load your spreadsheet, or edit here: the first change creates the file.'));
+      h('strong', {}, t('banner.title')),
+      h('span', {}, t('banner.before'), h('code', {}, 'python3 import_xlsx.py your.xlsx'), t('banner.after')));
   }
 }
 
@@ -79,18 +98,18 @@ async function importJson(file) {
   let doc;
   try {
     doc = JSON.parse(await file.text());
-    if (!Array.isArray(doc.devices) || !Array.isArray(doc.racks) || !Array.isArray(doc.states)) throw new Error('missing devices, racks or states');
+    if (!Array.isArray(doc.devices) || !Array.isArray(doc.racks) || !Array.isArray(doc.states)) throw new Error(t('import.missing'));
   } catch (err) {
-    toast(`Cannot import ${file.name}: ${err.message}`, { kind: 'error' });
+    toast(t('import.cannot', { file: file.name, error: err.message }), { kind: 'error' });
     return;
   }
-  if (!(await confirmDialog('Import JSON', `Replace all current data with ${file.name}? The server keeps a backup of the current file.`,
-    { danger: true, confirmLabel: 'Replace' }))) return;
+  if (!(await confirmDialog(t('import.title'), t('import.message', { file: file.name }),
+    { danger: true, confirmLabel: t('common.replace') }))) return;
   try {
     await replaceDoc(doc);
-    toast(`Imported ${file.name}`, { kind: 'ok' });
+    toast(t('import.done', { file: file.name }), { kind: 'ok' });
   } catch (err) {
-    toast(`Import rejected: ${err.message}`, { kind: 'error', timeout: 8000 });
+    toast(t('import.rejected', { error: err.message }), { kind: 'error', timeout: 8000 });
   }
 }
 
@@ -128,6 +147,7 @@ function wireHeader() {
   const search = $('search');
   search.addEventListener('input', () => setUi({ query: search.value }));
   $('export').addEventListener('click', exportJson);
+  $('lang')?.addEventListener('click', () => setLanguage(otherLanguage()));
   $('import').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', (e) => {
     const f = e.target.files[0];
@@ -171,17 +191,24 @@ async function main() {
     renderView();
     renderBanner();
   });
+  onLanguageChange(() => {
+    closeDrawer();
+    if (store.doc) renderAll();
+    else renderLanguageButton();
+  });
+  applyStatic();
+  renderLanguageButton();
   window.addEventListener('hashchange', syncRoute);
   try {
     const { doc, source } = await loadNetwork();
     store.ui.view = (VIEWS.find((v) => v.id === location.hash.slice(1)) ?? VIEWS[0]).id;
     init(doc, source);
     renderStatus();
-    $('site').textContent = doc.site || 'Network';
+    renderSite();
   } catch (err) {
     clear($('view')).append(h('div', { class: 'empty-state error' },
-      h('p', {}, `Could not load the network data: ${err.message}`),
-      h('p', { class: 'muted' }, 'Start the app with "python3 server.py" and open the address it prints.')));
+      h('p', {}, t('load.failed', { error: err.message })),
+      h('p', { class: 'muted' }, t('load.hint'))));
   }
 }
 

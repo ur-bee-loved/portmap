@@ -1,4 +1,5 @@
 import { h, icon, ICONS } from '../dom.js';
+import { t, tn } from '../i18n.js';
 import { DEFAULT_STATE, countStates, findDuplicates, getPort, moveDevice, portMatches, shiftDevice } from '../model.js';
 import { deviceType } from '../deviceTypes.js';
 import { store, isExpanded, mutate, toggleHiddenState, togglePortList } from '../store.js';
@@ -11,7 +12,7 @@ import { openPortEditor } from '../components/portEditor.js';
 
 export const devicesView = {
   id: 'devices',
-  label: 'Devices',
+  labelKey: 'view.devices',
   icon: 'M3 7h18v10H3z M6 11h2v2H6z M10 11h2v2h-2z M14 11h2v2h-2z',
   render,
 };
@@ -42,8 +43,8 @@ function reorderHandle(device) {
     type: 'button',
     class: 'drag-handle',
     draggable: true,
-    title: 'Drag to reorder, or focus and press ↑ ↓',
-    'aria-label': `Reorder ${device.name}: drag it, or press arrow up or down`,
+    title: t('devices.reorder.title'),
+    'aria-label': t('devices.reorder.aria', { name: device.name }),
     dataset: { device: device.id },
     ondragstart: (e) => {
       const panel = e.currentTarget.closest('.device-panel');
@@ -119,12 +120,12 @@ function render(root) {
     legend(doc, ui.hiddenStates, toggleHiddenState),
     h('div', { class: 'view-actions' },
       doc.devices.length > 1 && foldAllButtons(doc.devices.map((d) => `device:${d.id}`)),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => deviceDialog() }, icon(ICONS.plus, 16), 'Add device'))));
+      h('button', { type: 'button', class: 'btn primary', onclick: () => deviceDialog() }, icon(ICONS.plus, 16), t('devices.add')))));
 
   if (!doc.devices.length) {
     root.append(h('div', { class: 'empty-state' },
-      h('p', {}, 'No devices yet.'),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => deviceDialog() }, 'Add your first switch')));
+      h('p', {}, t('devices.empty')),
+      h('button', { type: 'button', class: 'btn primary', onclick: () => deviceDialog() }, t('devices.addFirst'))));
     return;
   }
 
@@ -147,30 +148,30 @@ function render(root) {
       title: device.name,
       className: searching && !shown.length ? 'no-hits' : '',
       sub: [
-        h('span', {}, type.label.toUpperCase()),
-        h('span', {}, `${device.ports} PORTS`),
-        h('span', { class: 'accent' }, `${identified} IDENTIFIED`),
-        searching && h('span', { class: 'hits' }, `${shown.length} MATCH${shown.length === 1 ? '' : 'ES'}`),
+        h('span', {}, t(type.labelKey).toUpperCase()),
+        h('span', {}, tn('devices.ports', device.ports)),
+        h('span', { class: 'accent' }, tn('devices.identified', identified)),
+        searching && h('span', { class: 'hits' }, tn('devices.matches', shown.length)),
         device.note && h('span', { class: 'muted' }, device.note),
       ],
       bar: stateBar(doc, counts, device.ports),
       actions: [
-        h('button', { type: 'button', class: 'icon-btn', title: `Edit ${device.name}`, onclick: stop(() => deviceDialog(device.id)) }, icon(ICONS.edit)),
-        h('button', { type: 'button', class: 'icon-btn danger', title: `Delete ${device.name}`, onclick: stop(() => deleteDevice(device.id)) }, icon(ICONS.trash)),
+        h('button', { type: 'button', class: 'icon-btn', title: t('common.edit', { name: device.name }), onclick: stop(() => deviceDialog(device.id)) }, icon(ICONS.edit)),
+        h('button', { type: 'button', class: 'icon-btn danger', title: t('common.deleteItem', { name: device.name }), onclick: stop(() => deleteDevice(device.id)) }, icon(ICONS.trash)),
       ],
       body: () => [
         faceplate(doc, device, { isMatch: visible, onOpen: openPortEditor }),
         h('div', { class: 'panel-tools' },
-          h('span', { class: 'muted hint' }, 'Hover a port for details · click it to edit'),
+          h('span', { class: 'muted hint' }, t('devices.hint')),
           h('button', {
             type: 'button',
             class: `btn ghost small${listOpen ? ' on' : ''}`,
             'aria-pressed': String(listOpen),
             onclick: () => togglePortList(device.id),
-          }, icon(ICONS.list, 14), listOpen ? 'Hide port list' : `Show port list (${shown.length})`)),
+          }, icon(ICONS.list, 14), listOpen ? t('devices.listHide') : t('devices.listShow', { n: shown.length }))),
         listOpen && (shown.length
           ? h('div', { class: 'port-grid' }, shown.map((n) => portCard(doc, device, n, { dupes: dupeKeys(device, n), onOpen: openPortEditor })))
-          : h('p', { class: 'muted no-match' }, 'No ports match the current search or filter.')),
+          : h('p', { class: 'muted no-match' }, t('devices.noMatch'))),
       ],
     });
     makeDropTarget(panel, device.id);

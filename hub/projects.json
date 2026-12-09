@@ -4,20 +4,41 @@
     {
       "id": "portmap",
       "name": "Portmap",
-      "description": "Switch ports, patch panels and desks: what is plugged in where, with its IP and MAC.",
+      "description": {
+        "en": "Switch ports, patch panels and desks: what is plugged in where, with its IP and MAC.",
+        "pt": "Portas de switch, patch panels e mesas: o que está ligado onde, com IP e MAC."
+      },
       "status_url": "portmap/",
       "links": [
-        { "label": "Classic", "href": "portmap/" },
-        { "label": "SPRAWL", "href": "portmap/sprawl.html" }
+        {
+          "label": {
+            "en": "Classic",
+            "pt": "Clássico"
+          },
+          "href": "portmap/"
+        },
+        {
+          "label": "SPRAWL",
+          "href": "portmap/sprawl.html"
+        }
       ]
     },
     {
       "id": "netaudit",
       "name": "Netaudit",
-      "description": "Network audits from fping and mtr: availability, packet loss, latency and outages per host. Read-only.",
+      "description": {
+        "en": "Network audits from fping and mtr: availability, packet loss, latency and outages per host. Read-only.",
+        "pt": "Auditorias de rede com fping e mtr: disponibilidade, perda de pacotes, latência e quedas por host. Somente leitura."
+      },
       "status_url": "netaudit/",
       "links": [
-        { "label": "Open", "href": "netaudit/" }
+        {
+          "label": {
+            "en": "Open",
+            "pt": "Abrir"
+          },
+          "href": "netaudit/"
+        }
       ]
     }
   ]

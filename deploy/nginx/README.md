@@ -229,16 +229,23 @@ any future project: it must use relative links to live under a path.
    {
      "id": "other",
      "name": "Other",
-     "description": "What it is, in one line.",
+     "description": { "en": "What it is, in one line.", "pt": "O que é, em uma linha." },
      "status_url": "other/",
-     "links": [ { "label": "Open", "href": "other/" } ]
+     "links": [ { "label": { "en": "Open", "pt": "Abrir" }, "href": "other/" } ]
    }
    ```
+
+   The description and the link labels need both languages (a test checks it);
+   the name may stay a plain string, and a link label written in capitals, such
+   as a product name (`"SPRAWL"`), may too.
 4. Publish and load:
 
    ```sh
    sudo cp -r ~/portmap/hub/. /var/www/hub/ && sudo cp ~/portmap/deploy/nginx/hub.conf /etc/nginx/sites-available/hub && sudo nginx -t && sudo systemctl reload nginx
    ```
+
+The landing page shows the text for its current language, falling back to
+English when a language is missing.
 
 A project that cannot work under a path (it uses links that start with `/`)
 can keep its own port instead. Skip step 2 and write the entry with

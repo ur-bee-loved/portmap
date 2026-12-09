@@ -1,4 +1,5 @@
 import { h } from '../dom.js';
+import { t, tn } from '../i18n.js';
 import { DEVICE_TYPES } from '../deviceTypes.js';
 import { findDevice, findRack, portsAbove, removeDevice, setLink, slugId } from '../model.js';
 import { store, mutate, setExpanded } from '../store.js';
@@ -8,7 +9,7 @@ import { textField, selectField } from './fields.js';
 function intInRange(field, min, max) {
   const v = Number(field.input.value);
   if (!Number.isInteger(v) || v < min || v > max) {
-    field.setError(`Whole number from ${min} to ${max}`);
+    field.setError(t('device.range', { min, max }));
     return null;
   }
   field.setError('');
@@ -17,7 +18,7 @@ function intInRange(field, min, max) {
 
 function required(field) {
   const v = field.input.value.trim();
-  field.setError(v ? '' : 'Required');
+  field.setError(v ? '' : t('common.required'));
   return v || null;
 }
 
@@ -25,13 +26,13 @@ function required(field) {
 export function deviceDialog(deviceId) {
   const existing = deviceId ? findDevice(store.doc, deviceId) : null;
   const type = selectField({
-    label: 'Type',
+    label: t('device.type'),
     value: existing?.type ?? 'switch',
-    options: Object.entries(DEVICE_TYPES).map(([value, t]) => ({ value, label: t.label })),
+    options: Object.entries(DEVICE_TYPES).map(([value, def]) => ({ value, label: t(def.labelKey) })),
   });
-  const name = textField({ label: 'Name', value: existing?.name ?? '', placeholder: 'Switch 3' });
-  const ports = textField({ label: 'Ports', type: 'number', value: existing?.ports ?? DEVICE_TYPES.switch.defaultPorts, min: 1, max: 512, mono: true });
-  const note = textField({ label: 'Note', value: existing?.note ?? '', placeholder: 'Model, location, management IP…' });
+  const name = textField({ label: t('device.name'), value: existing?.name ?? '', placeholder: t('device.namePlaceholder') });
+  const ports = textField({ label: t('device.ports'), type: 'number', value: existing?.ports ?? DEVICE_TYPES.switch.defaultPorts, min: 1, max: 512, mono: true });
+  const note = textField({ label: t('device.note'), value: existing?.note ?? '', placeholder: t('device.notePlaceholder') });
   if (!existing) {
     type.input.addEventListener('change', () => { ports.input.value = DEVICE_TYPES[type.input.value].defaultPorts; });
   }
@@ -42,39 +43,39 @@ export function deviceDialog(deviceId) {
     if (!n || !count) return false;
     if (existing) {
       const lost = portsAbove(existing, count);
-      if (lost.length && !(await confirmDialog('Shrink device',
-        `${lost.length > 1 ? `Ports ${lost.join(', ')} hold` : `Port ${lost[0]} holds`} data that will be deleted. Continue?`, { danger: true, confirmLabel: 'Delete data' }))) return false;
+      if (lost.length && !(await confirmDialog(t('device.shrinkTitle'),
+        tn('device.shrinkMessage', lost.length, { list: lost.join(', ') }), { danger: true, confirmLabel: t('device.shrinkConfirm') }))) return false;
       mutate((doc) => {
         for (const p of lost) setLink(doc, { device: deviceId, port: p }, null);
         const d = findDevice(doc, deviceId);
         Object.assign(d, { type: type.input.value, name: n, ports: count, note: note.input.value.trim() || undefined });
         for (const p of lost) delete d.port_data[String(p)];
       });
-      toast(`${n} updated`, { kind: 'ok', timeout: 2000 });
+      toast(t('device.updated', { name: n }), { kind: 'ok', timeout: 2000 });
     } else {
       const id = slugId(n, new Set(store.doc.devices.map((d) => d.id)));
       mutate((doc) => {
         doc.devices.push({ id, type: type.input.value, name: n, ports: count, note: note.input.value.trim() || undefined, port_data: {} });
       });
       setExpanded([`device:${id}`], true);
-      toast(`${n} added`, { kind: 'ok', timeout: 2000 });
+      toast(t('device.added', { name: n }), { kind: 'ok', timeout: 2000 });
     }
     return true;
   };
 
   openDialog({
-    title: existing ? `Edit ${existing.name}` : 'Add device',
+    title: existing ? t('common.edit', { name: existing.name }) : t('devices.add'),
     body: h('div', { class: 'dialog-fields' }, type.el, name.el, ports.el, note.el),
-    actions: [{ label: 'Cancel' }, { label: existing ? 'Save' : 'Add device', kind: 'primary', onClick: submit }],
+    actions: [{ label: t('common.cancel') }, { label: existing ? t('common.save') : t('devices.add'), kind: 'primary', onClick: submit }],
   });
 }
 
 export async function deleteDevice(deviceId) {
   const d = findDevice(store.doc, deviceId);
-  if (!(await confirmDialog('Delete device', `Delete ${d.name} and everything stored on its ${d.ports} ports? Links to it are removed too.`,
-    { danger: true, confirmLabel: 'Delete' }))) return;
+  if (!(await confirmDialog(t('device.deleteTitle'), t('device.deleteMessage', { name: d.name, n: d.ports }),
+    { danger: true, confirmLabel: t('common.delete') }))) return;
   mutate((doc) => removeDevice(doc, deviceId));
-  toast(`${d.name} deleted`, { kind: 'warn' });
+  toast(t('device.deleted', { name: d.name }), { kind: 'warn' });
 }
 
 // Add a rack (rackId omitted) or edit an existing one.
@@ -83,15 +84,15 @@ export function rackDialog(rackId) {
   const taken = new Set(store.doc.racks.map((r) => r.id));
   const nextNum = store.doc.racks.length + 1;
   const id = textField({
-    label: 'Rack code',
+    label: t('rack.code'),
     value: existing?.id ?? `R${nextNum}`,
     mono: true,
-    hint: 'Used in patch references, e.g. R1 in "R1 PP8 T05". Fixed once created.',
+    hint: t('rack.codeHint'),
   });
   if (existing) id.input.disabled = true;
-  const name = textField({ label: 'Name', value: existing?.name ?? `Rack ${nextNum}` });
-  const panels = textField({ label: 'Patch panels', type: 'number', value: existing?.panels ?? 12, min: 1, max: 64, mono: true });
-  const perPanel = textField({ label: 'Ports per panel', type: 'number', value: existing?.ports_per_panel ?? 24, min: 1, max: 96, mono: true });
+  const name = textField({ label: t('device.name'), value: existing?.name ?? t('rack.defaultName', { n: nextNum }) });
+  const panels = textField({ label: t('rack.panels'), type: 'number', value: existing?.panels ?? 12, min: 1, max: 64, mono: true });
+  const perPanel = textField({ label: t('rack.perPanel'), type: 'number', value: existing?.ports_per_panel ?? 24, min: 1, max: 96, mono: true });
 
   const submit = async () => {
     const n = required(name);
@@ -100,8 +101,8 @@ export function rackDialog(rackId) {
     let code = existing?.id;
     if (!existing) {
       code = id.input.value.trim().toUpperCase();
-      if (!/^R\d+$/.test(code)) { id.setError('R followed by a number, e.g. R3'); return false; }
-      if (taken.has(code)) { id.setError('Already used'); return false; }
+      if (!/^R\d+$/.test(code)) { id.setError(t('rack.codeFormat')); return false; }
+      if (taken.has(code)) { id.setError(t('rack.codeTaken')); return false; }
       id.setError('');
     }
     if (!n || !p || !pp) return false;
@@ -110,8 +111,8 @@ export function rackDialog(rackId) {
         const m = /^PP(\d+) T(\d+)$/.exec(k);
         return Number(m[1]) > p || Number(m[2]) > pp;
       });
-      if (lost.length && !(await confirmDialog('Shrink rack', `${lost.length} patch positions hold data and will be deleted. Continue?`,
-        { danger: true, confirmLabel: 'Delete data' }))) return false;
+      if (lost.length && !(await confirmDialog(t('rack.shrinkTitle'), tn('rack.shrinkMessage', lost.length),
+        { danger: true, confirmLabel: t('device.shrinkConfirm') }))) return false;
       mutate((doc) => {
         const r = findRack(doc, rackId);
         Object.assign(r, { name: n, panels: p, ports_per_panel: pp });
@@ -121,21 +122,21 @@ export function rackDialog(rackId) {
       mutate((doc) => doc.racks.push({ id: code, name: n, panels: p, ports_per_panel: pp, cells: {} }));
       setExpanded([`rack:${code}`], true);
     }
-    toast(`${n} saved`, { kind: 'ok', timeout: 2000 });
+    toast(t('rack.saved', { name: n }), { kind: 'ok', timeout: 2000 });
     return true;
   };
 
   openDialog({
-    title: existing ? `Edit ${existing.name}` : 'Add rack',
+    title: existing ? t('common.edit', { name: existing.name }) : t('racks.add'),
     body: h('div', { class: 'dialog-fields' }, id.el, name.el, h('div', { class: 'field-grid' }, panels.el, perPanel.el)),
-    actions: [{ label: 'Cancel' }, { label: existing ? 'Save' : 'Add rack', kind: 'primary', onClick: submit }],
+    actions: [{ label: t('common.cancel') }, { label: existing ? t('common.save') : t('racks.add'), kind: 'primary', onClick: submit }],
   });
 }
 
 export async function deleteRack(rackId) {
   const r = findRack(store.doc, rackId);
-  if (!(await confirmDialog('Delete rack', `Delete ${r.name} and its patch-panel states? Desk records and port patch references are kept.`,
-    { danger: true, confirmLabel: 'Delete' }))) return;
+  if (!(await confirmDialog(t('rack.deleteTitle'), t('rack.deleteMessage', { name: r.name }),
+    { danger: true, confirmLabel: t('common.delete') }))) return;
   mutate((doc) => { doc.racks = doc.racks.filter((x) => x.id !== rackId); });
-  toast(`${r.name} deleted`, { kind: 'warn' });
+  toast(t('rack.deleted', { name: r.name }), { kind: 'warn' });
 }

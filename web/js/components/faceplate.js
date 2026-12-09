@@ -1,4 +1,5 @@
 import { h } from '../dom.js';
+import { t } from '../i18n.js';
 import { getPort, stateOf } from '../model.js';
 import { deviceType } from '../deviceTypes.js';
 import { pad, portSummary } from './portCard.js';
@@ -20,7 +21,7 @@ export function faceplate(doc, device, { isMatch, onOpen }) {
     const el = h('button', {
       type: 'button',
       class: `jack${isMatch(n) ? '' : ' dim'}${port.collective ? ' collective' : ''}`,
-      'aria-label': `Port ${n}, ${state.label}${port.name ? `, ${port.name}` : ''}`,
+      'aria-label': `${t('port.aria', { n, state: state.label })}${port.name ? `, ${port.name}` : ''}`,
       dataset: { device: device.id, port: String(n), state: state.id, pattern: state.pattern ?? 'solid', row: rows === 2 ? (n % 2 ? 'top' : 'bottom') : 'top' },
       style: { '--state': state.color },
       onclick: () => onOpen(device.id, n),

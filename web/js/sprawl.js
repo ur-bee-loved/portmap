@@ -1,3 +1,4 @@
+import { onLanguageChange, t, tn } from './i18n.js';
 import { DEFAULT_STATE } from './model.js';
 import { store, subscribe } from './store.js';
 
@@ -32,18 +33,19 @@ function readout(label, value) {
 function render() {
   const doc = store.doc;
   if (!doc) return;
-  const t = totals(doc);
+  const totalsNow = totals(doc);
   document.getElementById('readouts').replaceChildren(
-    readout('Devices', pad(t.devices)),
-    readout('Racks', pad(t.racks)),
-    readout('Identified', `${pad(t.identified)}/${pad(t.ports)}`),
+    readout(t('sprawl.devices'), pad(totalsNow.devices)),
+    readout(t('sprawl.racks'), pad(totalsNow.racks)),
+    readout(t('sprawl.identified'), `${pad(totalsNow.identified)}/${pad(totalsNow.ports)}`),
   );
-  const items = [`REV ${pad(doc.revision ?? 0, 4)}`];
-  if (doc.saved_utc) items.push(`SAVED ${doc.saved_utc}`);
-  items.push(`${pad(t.desks)} DESKS`);
-  items.push(store.source === 'example' ? 'EXAMPLE DATA' : 'DATA FILE');
+  const items = [t('sprawl.rev', { n: pad(doc.revision ?? 0, 4) })];
+  if (doc.saved_utc) items.push(t('sprawl.saved', { when: doc.saved_utc }));
+  items.push(tn('sprawl.desks', totalsNow.desks, { n: pad(totalsNow.desks) }));
+  items.push(store.source === 'example' ? t('banner.title') : t('sprawl.dataFile'));
   document.getElementById('telemetry').textContent = items.join(' · ');
 }
 
 subscribe(render);
+onLanguageChange(render);
 render();
