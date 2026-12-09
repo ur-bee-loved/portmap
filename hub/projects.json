@@ -10,6 +10,15 @@
         { "label": "Classic", "href": "portmap/" },
         { "label": "SPRAWL", "href": "portmap/sprawl.html" }
       ]
+    },
+    {
+      "id": "netaudit",
+      "name": "Netaudit",
+      "description": "Network audits from fping and mtr: availability, packet loss, latency and outages per host. Read-only.",
+      "status_url": "netaudit/",
+      "links": [
+        { "label": "Open", "href": "netaudit/" }
+      ]
     }
   ]
 }
