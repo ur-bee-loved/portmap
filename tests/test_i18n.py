@@ -55,16 +55,14 @@ def test_each_page_has_a_language_button(page):
     assert "js/i18n" not in PAGES[page]  # the module is imported by main.js, not by the page
 
 
-def test_hub_project_text_has_both_languages_when_it_is_per_language():
+def test_every_project_on_the_landing_page_has_english_and_portuguese_text():
     projects = json.loads((HUB / "projects.json").read_text(encoding="utf-8"))["projects"]
-
-    def texts(project):
-        yield project["name"]
-        yield project.get("description")
-        for link in project["links"]:
-            yield link["label"]
-
     for project in projects:
-        for value in texts(project):
+        texts = [project["name"], project["description"], *(link["label"] for link in project["links"])]
+        for value in texts:
             if isinstance(value, dict):
                 assert {"en", "pt"} <= set(value), (project["id"], value)
+            else:
+                # A proper noun or a product name, such as "Portmap" or "SPRAWL", may stay plain.
+                assert value[:1].isupper() and (value.isupper() or " " not in value), (project["id"], value)
+        assert isinstance(project["description"], dict), (project["id"], "description needs both languages")

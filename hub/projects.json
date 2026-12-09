@@ -26,10 +26,19 @@
     {
       "id": "netaudit",
       "name": "Netaudit",
-      "description": "Network audits from fping and mtr: availability, packet loss, latency and outages per host. Read-only.",
+      "description": {
+        "en": "Network audits from fping and mtr: availability, packet loss, latency and outages per host. Read-only.",
+        "pt": "Auditorias de rede com fping e mtr: disponibilidade, perda de pacotes, latência e quedas por host. Somente leitura."
+      },
       "status_url": "netaudit/",
       "links": [
-        { "label": "Open", "href": "netaudit/" }
+        {
+          "label": {
+            "en": "Open",
+            "pt": "Abrir"
+          },
+          "href": "netaudit/"
+        }
       ]
     }
   ]
