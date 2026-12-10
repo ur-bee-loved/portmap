@@ -72,3 +72,10 @@ def test_each_interface_links_to_the_other():
     sprawl = PAGE.read_text(encoding="utf-8")
     assert 'href="sprawl.html"' in classic and "SPRAWL UI" in classic
     assert 'href="index.html"' in sprawl and "Classic UI" in sprawl
+
+
+def test_both_interfaces_have_a_hub_link_that_starts_hidden():
+    # main.js gives it href="../" and shows it only under a prefix such as /portmap/.
+    for page in (WEB / "index.html", PAGE):
+        tag = re.search(r'<a [^>]*id="hub-link"[^>]*>', page.read_text(encoding="utf-8")).group(0)
+        assert " hidden" in tag and "href=" not in tag, page.name

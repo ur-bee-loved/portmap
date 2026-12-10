@@ -10,8 +10,9 @@ labels, bracketed status words and a 2px ice focus ring.
 ./server.py --open     # then open http://localhost:8765/sprawl.html
 ```
 
-The header has a **Classic UI** button back to `index.html`. Both pages read and
-save the same data file.
+The header has a **Classic UI** button back to `index.html`, and, behind the
+hub, a **◀ Hub** link next to the site name. Both pages read and save the same
+data file.
 
 ## What is where
 

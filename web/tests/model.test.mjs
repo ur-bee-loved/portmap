@@ -135,3 +135,20 @@ test('moveDevice and shiftDevice reorder the list', () => {
   assert.equal(shiftDevice(doc, 'd', 1), false);
   assert.equal(ids(doc), 'bacd');
 });
+
+import { auditHref, onHub } from '../js/model.js';
+
+test('the audit link opens netaudit on a valid IPv4 only', () => {
+  assert.equal(auditHref('192.0.2.20'), '../netaudit/#focus=192.0.2.20');
+  assert.equal(auditHref(' 192.0.2.20 '), '../netaudit/#focus=192.0.2.20');
+  assert.equal(auditHref('192.0.2.300'), null);
+  assert.equal(auditHref(''), null);
+  assert.equal(auditHref(undefined), null);
+});
+
+test('the hub and netaudit are only next to the app under a prefix', () => {
+  assert.equal(onHub('/'), false);
+  assert.equal(onHub('/sprawl.html'), false);
+  assert.equal(onHub('/portmap/'), true);
+  assert.equal(onHub('/portmap/sprawl.html'), true);
+});
