@@ -56,6 +56,18 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.86em; letter-spac
   clip-path: polygon(0 0, 100% 0, 100% 60%, calc(100% - 10px) 100%, 0 100%);
 }
 
+.hub-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 13px;
+  white-space: nowrap;
+  border-bottom: 1px solid currentColor;
+}
+.hub-link:hover { color: var(--yellow); }
+.audit-link { margin-top: 2px; justify-self: start; }
+
 .brand-site {
   color: var(--text-dim);
   text-transform: uppercase;

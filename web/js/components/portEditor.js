@@ -1,8 +1,8 @@
 import { h, icon, ICONS } from '../dom.js';
 import { t, tl } from '../i18n.js';
 import {
-  PORT_FIELDS, chainFor, deskAt, findDevice, findRack, formatPatch, getCell, getPort,
-  normalizeField, parsePatch, portsUsingPatch, setLink, setPort, stateOf,
+  PORT_FIELDS, auditHref, chainFor, deskAt, findDevice, findRack, formatPatch, getCell, getPort,
+  normalizeField, onHub, parsePatch, portsUsingPatch, setLink, setPort, stateOf,
 } from '../model.js';
 import { deviceType } from '../deviceTypes.js';
 import { store, mutate } from '../store.js';
@@ -11,6 +11,14 @@ import { openDrawer, closeDrawer, confirmDialog, toast } from './overlay.js';
 import { textField, selectField, checkField } from './fields.js';
 import { pad, deskLabel } from './portCard.js';
 import { cablingTag } from './cabling.js';
+
+let netaudit = null;
+
+function netauditHere() {
+  if (!onHub(location.pathname)) return Promise.resolve(false);
+  netaudit ??= fetch('../netaudit/api/status', { cache: 'no-store' }).then((res) => res.ok, () => false);
+  return netaudit;
+}
 
 export function openPortEditor(deviceId, n) {
   const doc = store.doc;
@@ -45,6 +53,19 @@ export function openPortEditor(deviceId, n) {
       suggestions: f.suggestions === 'connected' ? tl('connected.kinds') : undefined,
     }),
   }));
+
+  const ipUi = fields.find((f) => f.def.key === 'ip').ui;
+  const audit = h('a', { class: 'btn small audit-link', target: 'netaudit', hidden: true, title: t('editor.audit.title') }, t('editor.audit'));
+  ipUi.el.append(audit);
+  netauditHere().then((here) => {
+    const sync = () => {
+      const href = here && auditHref(ipUi.input.value);
+      audit.hidden = !href;
+      if (href) audit.href = href;
+    };
+    ipUi.input.addEventListener('input', sync);
+    sync();
+  });
 
   const others = doc.devices.filter((d) => d.id !== deviceId);
   const linkDevice = selectField({

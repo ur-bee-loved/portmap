@@ -2,6 +2,7 @@ import { h, clear, icon, ICONS } from './dom.js';
 import { loadNetwork } from './api.js';
 import { store, init, subscribe, setUi, setExpanded, replaceDoc, flush } from './store.js';
 import { nav } from './nav.js';
+import { onHub } from './model.js';
 import { LANGUAGES, applyStatic, onLanguageChange, otherLanguage, setLanguage, t } from './i18n.js';
 import { closeDrawer, isDrawerOpen, confirmDialog, toast } from './components/overlay.js';
 import { openPortEditor } from './components/portEditor.js';
@@ -198,6 +199,10 @@ async function main() {
   });
   applyStatic();
   renderLanguageButton();
+  if (onHub(location.pathname)) {
+    $('hub-link').href = '../';
+    $('hub-link').hidden = false;
+  }
   window.addEventListener('hashchange', syncRoute);
   try {
     const { doc, source } = await loadNetwork();

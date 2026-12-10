@@ -27,8 +27,8 @@
       "id": "netaudit",
       "name": "Netaudit",
       "description": {
-        "en": "Network audits from fping and mtr: start and stop them, then see availability, packet loss, latency and outages per host.",
-        "pt": "Auditorias de rede com fping e mtr: inicie e pare, depois veja disponibilidade, perda de pacotes, latência e quedas por host."
+        "en": "Network audits with fping, mtr and port checks every minute: edit the hosts, start and stop audits, then see availability, packet loss, latency and outages per host. Portmap's Audit button opens it on one IP.",
+        "pt": "Auditorias de rede com fping, mtr e verificação de portas a cada minuto: edite os hosts, inicie e pare, depois veja disponibilidade, perda de pacotes, latência e quedas por host. O botão Auditar do portmap abre um IP nele."
       },
       "status_url": "netaudit/",
       "links": [

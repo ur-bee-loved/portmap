@@ -55,6 +55,17 @@ export function cellKey(panel, port) {
   return `PP${panel} T${String(port).padStart(2, '0')}`;
 }
 
+// Behind the hub's nginx the app is under /portmap/ and netaudit under
+// /netaudit/; served on its own it is at /, with neither next to it.
+export function onHub(path) {
+  return String(path).replace(/[^/]*$/, '') !== '/';
+}
+
+export function auditHref(ip) {
+  const text = String(ip ?? '').trim();
+  return isValidIPv4(text) ? `../netaudit/#focus=${text}` : null;
+}
+
 export function isValidIPv4(text) {
   const parts = String(text).split('.');
   return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);

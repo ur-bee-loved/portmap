@@ -31,7 +31,9 @@ The same data and the same logic have two looks, and you choose:
 
 Each has a button in its header that opens the other (**SPRAWL UI** and
 **Classic UI**). Both read and save the same data file, so you can switch
-at any time.
+at any time. Behind the hub (at `/portmap/`), both headers also have a
+**◀ Hub** link back to the landing page; served on its own at `/`, there is
+no hub to go back to and the link stays hidden.
 
 ## Languages
 
@@ -98,6 +100,12 @@ Both interfaces and the landing page come in English and Portuguese (Brazil).
   state *Não identificado*.
 - IPv4 and MAC addresses are validated; MACs are stored as `AA:BB:CC:DD:EE:FF`.
   A port whose IP or MAC is used by another port shows a warning in its box.
+- **Audit in netaudit** (in the port editor, under the IP, in both
+  interfaces) opens [netaudit](https://github.com/ur-bee-loved/netaudit) on
+  that IP: its ping and port history, and every port portmap has it on. It
+  follows the IP as you type it, opens in one tab named `netaudit` that later
+  clicks reuse, and only appears behind the hub with netaudit answering
+  (`../netaudit/api/status`); served on its own, portmap shows no such button.
 - **Export** downloads the current data as JSON; **Import** replaces it with a
   JSON file (the server keeps a backup).
 
