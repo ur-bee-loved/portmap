@@ -99,6 +99,15 @@ def test_netaudit_points_at_the_port_its_service_uses():
     assert re.search(r"location /netaudit/ \{[^}]*proxy_pass http://127\.0\.0\.1:8766/;", CONF_TEXT)
 
 
+def test_assetscan_points_at_its_service_and_takes_a_run_upload():
+    # assetscan's viewer/deploy/assetscan-viewer.service sets AS_WEB_PORT=8767, and its
+    # server accepts an upload of up to 2 * 8 MiB + 64 KiB (MAX_POST in viewer/server.py).
+    block = re.search(r"location /assetscan/ \{([^}]*)\}", CONF_TEXT)
+    assert block and "proxy_pass http://127.0.0.1:8767/;" in block.group(1)
+    limit = re.search(r"client_max_body_size\s+(\d+)m;", block.group(1))
+    assert limit and int(limit.group(1)) * 1024 * 1024 > 2 * 8 * 1024 * 1024 + 64 * 1024
+
+
 @pytest.mark.skipif(shutil.which("nginx") is None, reason="nginx is not installed")
 def test_nginx_accepts_the_configuration(tmp_path):
     # A high port and no IPv6, so the check also passes without root and without IPv6.

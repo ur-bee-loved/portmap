@@ -8,6 +8,7 @@ http://pi.lan/                      the landing page (hub/)
 http://pi.lan/portmap/              portmap, classic interface
 http://pi.lan/portmap/sprawl.html   portmap, SPRAWL interface
 http://pi.lan/netaudit/             netaudit, read-only network audits
+http://pi.lan/assetscan/            assetscan viewer, the USB-stick inventory
 http://pi.lan/<next project>/       later
 ```
 
@@ -29,7 +30,8 @@ the right project**. That is a reverse proxy, and nginx is the usual one. Port
 ```
 browser --> :80 nginx --+--> /            files in /var/www/hub      (landing page)
                         +--> /portmap/*   --> 127.0.0.1:8765         (portmap, unchanged)
-                        '--> /netaudit/*  --> 127.0.0.1:8766         (netaudit viewer)
+                        +--> /netaudit/*  --> 127.0.0.1:8766         (netaudit viewer)
+                        '--> /assetscan/* --> 127.0.0.1:8767         (assetscan viewer)
 ```
 
 Portmap keeps running exactly as before, on 8765. nginx sits in front of it.
@@ -192,6 +194,7 @@ the name you want at that address. Browsers then reach `http://thatname/`.
 | `client_max_body_size 9m;` | Portmap accepts saved data up to 8 MiB. nginx's own default is 1 MiB and would answer 413 to a larger save or import, so this raises it a little above portmap's own limit, which stays the real one. |
 | `proxy_read_timeout 30s;` | How long nginx waits for portmap to answer before giving up. Portmap answers in milliseconds. |
 | `location /netaudit/ { ... }` | The same pattern for netaudit's read-only viewer on 8766. It accepts no request bodies, so `client_max_body_size 16k;` is only a ceiling; reports stop themselves after 15 s, well inside the 30 s timeout. Its service and installer are in the netaudit repository (`deploy/`). |
+| `location /assetscan/ { ... }` | The assetscan viewer on 8767. Its page uploads one USB run folder per request, at most 8 MiB of files, which grows to about 16 MiB as JSON; `client_max_body_size 17m;` lets that through and the viewer's own limit stays the real one. `proxy_read_timeout 60s;` leaves room for a slow upload of a large run. Its service and installer are in the assetscan repository (`viewer/deploy/`). |
 
 ### Two things about the path that are easy to get wrong
 
