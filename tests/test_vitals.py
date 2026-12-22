@@ -134,6 +134,20 @@ def test_power_falls_back_to_vcgencmd(tmp_path):
     assert vt.Probe(tmp_path, run=no_commands).power() is None
 
 
+def test_a_vcgencmd_failure_is_logged_once(tmp_path, capsys):
+    def run(cmd, **kwargs):
+        return SimpleNamespace(stdout="", stderr="VCHI initialization failed\n", returncode=255)
+    probe = vt.Probe(tmp_path, run=run)
+    assert probe.power() is None and probe.power() is None
+    assert capsys.readouterr().err.count("VCHI initialization failed") == 1
+
+
+def test_the_unit_lets_vcgencmd_reach_the_firmware_only():
+    unit = (APP / "deploy" / "vitals.service").read_text(encoding="utf-8")
+    assert "PrivateDevices=no" in unit and "SupplementaryGroups=video" in unit
+    assert re.findall(r"^DeviceAllow=(\S+) rw$", unit, re.MULTILINE) == ["/dev/vchiq", "/dev/vcio"]
+
+
 def test_interfaces_without_ip_come_from_sysfs(tmp_path):
     result = vt.Probe(fake_pi(tmp_path), run=no_commands).interfaces()
     assert result == [{"name": "eth0", "state": "up", "mac": "dc:a6:32:00:00:01", "addresses": [], "default_gateway": None}]

@@ -42,7 +42,7 @@ Portmap keeps running exactly as before, on 8765. nginx sits in front of it.
 
 ## Setup, step by step
 
-Run these on the Pi. This was written for Raspberry Pi OS on Debian 13, with
+Run these on the Pi. This was written for Raspberry Pi OS on Debian 12 (bookworm), with
 nginx from its package repository. Do it once.
 
 ### 0. Get these files
@@ -429,18 +429,28 @@ Then reload the landing page.
 | `proxy_read_timeout 10s;` | The service answers from memory and `/proc`; this is only a ceiling. |
 
 **The power flags** come from the file
-`/sys/devices/platform/soc/soc:firmware/get_throttled`, read as hex (`50005`
-means 0x50005); without it, from `vcgencmd get_throttled`. Neither was tried
-on a Pi when this was written, so check that the two agree:
+`/sys/devices/platform/soc/soc:firmware/get_throttled` (hex, `50005` means
+0x50005) where the kernel has it, else from `vcgencmd get_throttled`. On the
+Pi 3 this was set up on (Raspberry Pi OS bookworm, kernel 6.12) the file does
+not exist and `vcgencmd` answers, so that is the path used. `vcgencmd` talks to
+the firmware through `/dev/vchiq` (group `video`), which a sandboxed service
+would not see; the unit therefore keeps `/dev` visible but lets the service
+open only that device and `/dev/vcio` (`DeviceAllow=`), and adds the `video`
+group. Check it once the service runs:
 
 ```sh
-cat /sys/devices/platform/soc/soc:firmware/get_throttled; vcgencmd get_throttled
+curl -s http://localhost/vitals/api | python3 -c 'import json, sys; print(json.load(sys.stdin)["power"])'
 ```
 
-The service's sandbox (`PrivateDevices=yes`) hides the device `vcgencmd`
-needs, so under systemd only the file works. If the file does not exist on
-your Pi, the card shows `UNREADABLE`, and the output of the command above
-says where your firmware puts the flags.
+It must print the flags with `'source': 'vcgencmd'`, not `None`. If it prints
+`None`, `journalctl -u vitals -n 20` has a line starting `vitals: cannot read
+the power flags` that says why.
+
+What the flags mean: `under_voltage` is the supply dropping below about 4.63 V,
+which on a Pi is almost always the power supply or its cable; `throttled` and
+`freq_capped` are the Pi slowing itself down, for voltage or heat;
+`soft_temp_limit` is a gentler slow-down that some models (the Pi 3 B+)
+apply before the hard limit.
 
 **VPN interfaces** such as `tailscale0` or `wg0` report their state as
 `unknown`; with an address the page shows them as up.
@@ -584,8 +594,8 @@ The configuration was checked with `nginx -t` and run for real against a live
 portmap server on nginx 1.24: the landing page and its file types, the
 redirect, every proxied path, a 3 MB save (accepted) and a 10 MB save
 (refused), and the whole click path in a browser (landing page, classic,
-SPRAWL, back). It was not run on a Raspberry Pi; Debian 13 ships a newer nginx
-whose directives used here are the same.
+SPRAWL, back). It was not run on a Raspberry Pi; Debian 12 ships nginx 1.22,
+which has every directive used here.
 
 The admin login was run the same way, on nginx 1.24 with hubauth, the real
 portmap and stand-ins for netaudit and assetscan: reading without a login,
