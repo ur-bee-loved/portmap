@@ -10,6 +10,7 @@ http://pi.lan/portmap/sprawl.html   portmap, SPRAWL interface
 http://pi.lan/netaudit/             netaudit, network audits
 http://pi.lan/assetscan/            assetscan viewer, the USB-stick inventory
 http://pi.lan/login.html            the admin login (see "Admin login")
+http://pi.lan/vitals/api            the Pi's vitals as JSON, shown on the landing page
 http://pi.lan/<next project>/       later
 ```
 
@@ -33,7 +34,8 @@ browser --> :80 nginx --+--> /            files in /var/www/hub      (landing pa
                         +--> /portmap/*   --> 127.0.0.1:8765         (portmap, unchanged)
                         +--> /netaudit/*  --> 127.0.0.1:8766         (netaudit viewer)
                         +--> /assetscan/* --> 127.0.0.1:8767         (assetscan viewer)
-                        '--> /auth/*      --> 127.0.0.1:8799         (hubauth, the admin login)
+                        +--> /auth/*      --> 127.0.0.1:8799         (hubauth, the admin login)
+                        '--> /vitals/*    --> 127.0.0.1:8798         (vitals, the Pi's health)
 ```
 
 Portmap keeps running exactly as before, on 8765. nginx sits in front of it.
@@ -353,6 +355,96 @@ changes, then send the denial to a location that asks hubauth.
 `tests/test_hub.py` checks both patterns, and `tests/test_hubauth.py` runs this
 `hub.conf` in a real nginx against hubauth and three stand-in projects.
 
+## Pi vitals on the landing page
+
+Above the project cards, the landing page shows the Pi's state, read again
+every 5 seconds while the page is open:
+
+| readout | where it comes from |
+|---|---|
+| uptime | `/proc/uptime` |
+| CPU usage, per core too, and the 1/5/15-minute load | two readings of `/proc/stat` 2 s apart; `/proc/loadavg` |
+| RAM | `/proc/meminfo`: used means total minus *available*, which counts the disk cache as free, as `free -h` does |
+| CPU temperature | `/sys/class/thermal/thermal_zone*/temp` (the `cpu-thermal` zone) |
+| disk | the root filesystem, the SD card (`statvfs`, as `df /` reports it) |
+| power | the firmware's under-voltage and throttling flags, now and since boot |
+| network interfaces | `ip -j address` and `ip -j route`: each interface, up or down, its addresses and MAC, which one has the default route, and the hub's address on each of them |
+
+Colours: yellow from 75% CPU, 80% RAM, 80% disk or 70 °C; orange from 90%,
+90%, 90% or 80 °C. A Pi slows itself down at about 80–85 °C. Power is orange
+while a flag is set now, yellow if one was set since boot (a weak power supply
+or cable usually shows as under-voltage), green if none was.
+
+Everyone who opens the landing page sees this. It needs no login.
+
+### Setup
+
+The numbers come from a small service, `vitals/vitals.py` (standard library
+only, `127.0.0.1:8798`). Run these on the Pi:
+
+**1. Check what it reads.** This prints one reading and exits; nothing is
+installed yet:
+
+```sh
+python3 ~/portmap/vitals/vitals.py once
+```
+
+`temperature` should be a number, and `power` an object with `"source": "sysfs"`
+or `"vcgencmd"`. If `power` is `null`, see the note below; everything else
+still works.
+
+**2. Install the service**, with your user name and path filled in:
+
+```sh
+sed -e "s|^User=.*|User=$USER|" -e "s|/home/pi/portmap|$HOME/portmap|g" ~/portmap/deploy/vitals.service | sudo tee /etc/systemd/system/vitals.service >/dev/null
+```
+```sh
+sudo systemctl daemon-reload
+```
+```sh
+sudo systemctl enable --now vitals
+```
+```sh
+systemctl status vitals
+```
+
+**3. Publish the hub and the configuration:**
+
+```sh
+sudo cp -r ~/portmap/hub/. /var/www/hub/ && sudo cp ~/portmap/deploy/nginx/hub.conf /etc/nginx/sites-available/hub && sudo nginx -t && sudo systemctl reload nginx
+```
+
+**4. Check:**
+
+```sh
+curl -s http://localhost/vitals/api | head -c 300; echo
+```
+
+Then reload the landing page.
+
+| line in hub.conf | what it does |
+|---|---|
+| `location /vitals/ { proxy_pass http://127.0.0.1:8798/; ... }` | The same prefix pattern as the projects: `/vitals/api` reaches the service as `/api`. |
+| `limit_except GET HEAD { deny all; }` | It only reads; anything else gets 403. No `error_page` here, so there is nothing to log in for. |
+| `proxy_read_timeout 10s;` | The service answers from memory and `/proc`; this is only a ceiling. |
+
+**The power flags** come from the file
+`/sys/devices/platform/soc/soc:firmware/get_throttled`, read as hex (`50005`
+means 0x50005); without it, from `vcgencmd get_throttled`. Neither was tried
+on a Pi when this was written, so check that the two agree:
+
+```sh
+cat /sys/devices/platform/soc/soc:firmware/get_throttled; vcgencmd get_throttled
+```
+
+The service's sandbox (`PrivateDevices=yes`) hides the device `vcgencmd`
+needs, so under systemd only the file works. If the file does not exist on
+your Pi, the card shows `UNREADABLE`, and the output of the command above
+says where your firmware puts the flags.
+
+**VPN interfaces** such as `tailscale0` or `wg0` report their state as
+`unknown`; with an address the page shows them as up.
+
 ## The configuration, line by line
 
 `hub.conf` has one `server` block: one website that nginx serves.
@@ -456,6 +548,8 @@ its status means only "something answered on that port", not "it is healthy".
 | `500` when saving, or on `/assetscan/` | hubauth is not running | `systemctl status hubauth`; `journalctl -u hubauth -n 20` says why (often: no credentials file yet) |
 | the right password is refused | the file changed but the service still has the old copy | `sudo systemctl restart hubauth` |
 | `Too many failed attempts` | five wrong passwords from your address in 15 minutes | wait, or `sudo systemctl restart hubauth` |
+| the landing page shows no vitals | the vitals service is not running | `systemctl status vitals`; `curl -s http://localhost/vitals/api` |
+| vitals say `NO ANSWER SINCE ...` | the service stopped after the page loaded | `systemctl status vitals`; `journalctl -u vitals -n 20` |
 | saving works without logging in | portmap still listens on all interfaces and you used `:8765` | step 7 |
 | nothing answers on port 80 from other computers | the old `nft` redirect is still active, or a firewall blocks 80 | `sudo nft list ruleset \| grep portmap_redirect`; if `ufw` is active, `sudo ufw allow 80/tcp` |
 

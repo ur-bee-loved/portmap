@@ -1,0 +1,47 @@
+# vitals: the Pi's health and network interfaces for the hub (/vitals/api).
+#
+# Install by hand (deploy/nginx/README.md, "Pi vitals"): change User= and the
+# /home/pi/portmap path first. It only reads /proc, /sys and "ip -j".
+
+[Unit]
+Description=vitals: the Pi's health for the hub
+After=network.target
+
+[Service]
+Type=notify
+User=pi
+Environment=VITALS_HOST=127.0.0.1
+Environment=VITALS_PORT=8798
+ExecStart=/usr/bin/python3 /home/pi/portmap/vitals/vitals.py serve --quiet
+Restart=on-failure
+RestartSec=5
+
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# AF_NETLINK: "ip" reads the interfaces' addresses over a netlink socket.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

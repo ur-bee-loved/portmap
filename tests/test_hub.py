@@ -89,8 +89,10 @@ def test_each_project_has_its_own_local_port():
     blocks = dict(re.findall(r"location /([\w-]+)/ \{[^}]*?proxy_pass http://127\.0\.0\.1:(\d+)/;", CONF_TEXT))
     # /auth/ is the admin login service (auth/hubauth.py), not a project; it shares the port range.
     assert blocks.pop("auth") == "8799"
+    # /vitals/ is the Pi's health for the hub (vitals/vitals.py), not a project either.
+    assert blocks.pop("vitals") == "8798"
     assert set(blocks) == set(path_prefixes())
-    assert "8799" not in blocks.values()
+    assert not {"8798", "8799"} & set(blocks.values())
     assert len(set(blocks.values())) == len(blocks)
     assert blocks["portmap"] == "8765"
     # The convention for the projects after portmap: 8766 to 8799, on 127.0.0.1 only.
