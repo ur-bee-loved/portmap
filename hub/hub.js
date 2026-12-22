@@ -5,21 +5,13 @@
 // Names, descriptions and link labels in projects.json may be a plain string or
 // an object per language: { "en": "...", "pt": "..." }.
 
+import { el } from './dom.js';
 import { adminUser, applyStatic, pick, switchLanguage, t } from './lang.js';
+import { drawVitals, startVitals } from './vitals.js';
 
 const GLYPH = { checking: '○', online: '●', locked: '◆', down: '✕' };
 const STATUS_KEY = { checking: 'hub.checking', online: 'hub.up', locked: 'hub.locked', down: 'hub.down' };
 const pad = (n) => String(n).padStart(2, '0');
-
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === 'class') node.className = value;
-    else if (value != null) node.setAttribute(key, value);
-  }
-  node.append(...children.filter((c) => c != null));
-  return node;
-}
 
 function readout(label, value) {
   return el('div', { class: 'readout' },
@@ -102,8 +94,10 @@ async function main() {
   document.getElementById('lang').addEventListener('click', () => {
     switchLanguage();
     draw();
+    drawVitals();
   });
   draw();
+  startVitals();
   adminUser().then((user) => {
     admin = user;
     draw();

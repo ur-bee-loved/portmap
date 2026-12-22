@@ -197,6 +197,10 @@ service nginx asks before each change; reading stays open). Its setup and the
 password file are in the same guide, under "Admin login". Run on its own, on
 port 8765 without nginx, portmap has no login.
 
+The landing page also shows the Pi's uptime, CPU, RAM, temperature, disk,
+power flags and network interfaces, from `vitals/vitals.py`; its setup is in
+the same guide, under "Pi vitals on the landing page".
+
 ## Spreadsheet import
 
 ```sh
@@ -286,11 +290,12 @@ server.py            HTTP server, atomic save + backups
 schema.py            data model: states, validation, upgrade of older files
 import_xlsx.py       spreadsheet -> data/network.json
 data/                network.example.json (committed), network.json + backups/ (ignored)
-deploy/              portmap.service (systemd unit) and install.sh; hubauth.service
+deploy/              portmap.service (systemd unit) and install.sh; hubauth.service, vitals.service
 deploy/nginx/        hub.conf (nginx site) and its guide
 auth/hubauth.py      the admin login nginx asks before changes (standard library only)
+vitals/vitals.py     the Pi's health as JSON for the landing page (standard library only)
 hub/                 landing page: index.html, hub.js, hub.css, strings.js, projects.json,
-                     lang.js (language, shared), login.html and login.js
+                     lang.js (language, shared), dom.js, login.html, login.js, vitals.js
 SPRAWL.md            notes on the SPRAWL interface
 web/index.html       original interface
 web/sprawl.html      SPRAWL interface
