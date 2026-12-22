@@ -10,6 +10,7 @@ export default {
   'common.replace': 'Replace',
   'common.retry': 'Retry',
   'common.reload': 'Reload',
+  'common.login': 'Log in',
   'common.required': 'Required',
   'common.none': '— none —',
   'common.edit': 'Edit {name}',
@@ -42,8 +43,10 @@ export default {
   'status.saving': 'SAVING',
   'status.error': 'SAVE FAILED',
   'status.conflict': 'CONFLICT',
+  'status.locked': 'LOGIN NEEDED',
   'status.saved.title': 'Saved to the server (revision {n})',
   'toast.notSaved': 'Not saved: {error}',
+  'toast.loginNeeded': 'Not saved: editing needs the admin login. Log in (it opens in another tab), then come back to this tab and your changes are saved.',
   'toast.conflict': 'The data file changed elsewhere (another tab or an import). Reload to continue; your last edit is not saved.',
 
   'banner.title': 'EXAMPLE DATA',
@@ -63,6 +66,7 @@ export default {
   'api.loadFailed': 'load failed: HTTP {status}',
   'api.saveFailed': 'save failed: HTTP {status}',
   'api.conflict': 'conflict',
+  'api.loginNeeded': 'saving needs the admin login',
 
   'port.unassigned': 'Unassigned',
   'port.noteBadge': 'NOTE',

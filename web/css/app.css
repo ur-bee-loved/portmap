@@ -126,7 +126,7 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.86em; letter-spac
   color: var(--green);
 }
 .status[data-status="pending"], .status[data-status="saving"] { color: var(--yellow); }
-.status[data-status="error"], .status[data-status="conflict"] { color: var(--red); background: rgb(255 51 85 / 0.1); }
+.status[data-status="error"], .status[data-status="conflict"], .status[data-status="locked"] { color: var(--red); background: rgb(255 51 85 / 0.1); }
 
 .banner {
   padding: 10px 24px;

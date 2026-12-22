@@ -89,4 +89,5 @@ export function toast(message, { kind = 'info', action, timeout = 4000 } = {}) {
     action && h('button', { type: 'button', class: 'btn ghost small', onclick: () => { action.onClick(); el.remove(); } }, action.label));
   box.append(el);
   if (timeout) setTimeout(() => el.remove(), timeout);
+  return el;
 }
