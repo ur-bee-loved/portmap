@@ -40,6 +40,24 @@
           "href": "netaudit/"
         }
       ]
+    },
+    {
+      "id": "assetscan",
+      "name": "Assetscan",
+      "description": {
+        "en": "Hardware, programs and consent answers collected on Windows computers with the USB stick: every machine and what changed since its last scan, searchable, with the asset sheets as CSV.",
+        "pt": "Hardware, programas e respostas de consentimento coletados nos computadores Windows com o pendrive: cada máquina e o que mudou desde a última coleta, com busca, e as planilhas de ativos em CSV."
+      },
+      "status_url": "assetscan/",
+      "links": [
+        {
+          "label": {
+            "en": "Open",
+            "pt": "Abrir"
+          },
+          "href": "assetscan/"
+        }
+      ]
     }
   ]
 }
