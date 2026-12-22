@@ -46,6 +46,7 @@ function renderStatusText() {
 }
 
 // Errors also pop a toast, once per change of status (not on every redraw).
+let loginToast = null;
 function renderStatus() {
   const { saveStatus, saveError } = store.ui;
   renderStatusText();
@@ -53,8 +54,22 @@ function renderStatus() {
     toast(t('toast.notSaved', { error: saveError }), { kind: 'error', timeout: 0, action: { label: t('common.retry'), onClick: flush } });
   } else if (saveStatus === 'conflict') {
     toast(t('toast.conflict'), { kind: 'error', timeout: 0, action: { label: t('common.reload'), onClick: () => location.reload() } });
+  } else if (saveStatus === 'locked' && !loginToast?.isConnected) {
+    loginToast = toast(t('toast.loginNeeded'), { kind: 'error', timeout: 0, action: { label: t('common.login'), onClick: openLogin } });
+  } else if (saveStatus === 'saved') {
+    loginToast?.remove();
   }
 }
+
+// The login opens in another tab so the edits in this one are kept; coming
+// back to this tab saves them again.
+function openLogin() {
+  window.open(new URL('../login.html', location.href), 'hub-login');
+}
+
+window.addEventListener('focus', () => {
+  if (store.ui.saveStatus === 'locked') flush();
+});
 
 function renderSite() {
   $('site').textContent = store.doc?.site || t('site.default');

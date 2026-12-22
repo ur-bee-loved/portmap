@@ -5,50 +5,11 @@
 // Names, descriptions and link labels in projects.json may be a plain string or
 // an object per language: { "en": "...", "pt": "..." }.
 
-import STRINGS from './strings.js';
+import { adminUser, applyStatic, pick, switchLanguage, t } from './lang.js';
 
-const LANGUAGES = { en: { name: 'English', tag: 'en' }, pt: { name: 'Português', tag: 'pt-BR' } };
-const STORAGE_KEY = 'ui-lang'; // the same key portmap uses: one choice for both when they share an address
-const GLYPH = { checking: '○', online: '●', down: '✕' };
-const STATUS_KEY = { checking: 'hub.checking', online: 'hub.up', down: 'hub.down' };
+const GLYPH = { checking: '○', online: '●', locked: '◆', down: '✕' };
+const STATUS_KEY = { checking: 'hub.checking', online: 'hub.up', locked: 'hub.locked', down: 'hub.down' };
 const pad = (n) => String(n).padStart(2, '0');
-
-function stored() {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function remember(code) {
-  try {
-    localStorage.setItem(STORAGE_KEY, code);
-  } catch {
-    // The choice then lasts only until the page is closed.
-  }
-}
-
-// ?lang=pt, else the remembered choice, else the browser's language, else English.
-function detect() {
-  const asked = new URLSearchParams(location.search).get('lang');
-  if (asked in LANGUAGES) {
-    remember(asked);
-    return asked;
-  }
-  if (stored() in LANGUAGES) return stored();
-  for (const tag of navigator.languages ?? [navigator.language]) {
-    const base = String(tag).toLowerCase().split('-')[0];
-    if (base in LANGUAGES) return base;
-  }
-  return 'en';
-}
-
-let lang = detect();
-const t = (key, params = {}) =>
-  (STRINGS[lang][key] ?? STRINGS.en[key] ?? key).replace(/\{(\w+)\}/g, (m, name) => (name in params ? params[name] : m));
-const other = () => (lang === 'en' ? 'pt' : 'en');
-const pick = (value) => (typeof value === 'string' ? value : value?.[lang] ?? value?.en ?? Object.values(value ?? {})[0] ?? '');
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -69,17 +30,20 @@ function readout(label, value) {
 // its own port can be written as http://{host}:9000/.
 const resolve = (href) => String(href ?? '').replaceAll('{host}', location.hostname);
 
-// Same origin (a project under a path): the answer must be a success.
+// Same origin (a project under a path): the answer must be a success, or a
+// 401 when the project needs the admin login (nginx answers that one, so
+// whether the project itself is up is known only once logged in).
 // Another origin (a project on its own port): the browser hides the answer,
 // so all that can be told is whether something answered at all.
-async function isUp(url) {
+async function check(url) {
   const target = new URL(resolve(url), location.href);
   const sameOrigin = target.origin === location.origin;
   try {
     const res = await fetch(target, { cache: 'no-store', mode: sameOrigin ? 'same-origin' : 'no-cors', signal: AbortSignal.timeout(4000) });
-    return sameOrigin ? res.ok : true;
+    if (!sameOrigin || res.ok) return 'online';
+    return res.status === 401 ? 'locked' : 'down';
   } catch {
-    return false;
+    return 'down';
   }
 }
 
@@ -95,18 +59,29 @@ function projectCard(project, state) {
       links));
 }
 
+// The admin control: a login link, or the user and a logout button. Hidden
+// when the login service (auth/) is not installed.
+function adminControl(user) {
+  if (user === undefined) return [];
+  if (!user) return [el('a', { class: 'bar-btn', href: 'login.html' }, t('admin.login'))];
+  return [
+    el('span', { class: 'admin__user', title: t('admin.as', { user }) }, `● ${user}`),
+    el('form', { method: 'post', action: 'auth/logout' }, el('button', { class: 'bar-btn', type: 'submit' }, t('admin.logout'))),
+  ];
+}
+
 let data = null;
-const up = new Map(); // project id -> true | false; missing while it is being checked
+const status = new Map(); // project id -> 'online' | 'locked' | 'down'; missing while it is being checked
 let failure = '';
+let admin;
 
 function draw() {
-  document.documentElement.lang = LANGUAGES[lang].tag;
-  document.querySelector('[data-i18n="hub.prompt"]').textContent = t('hub.prompt');
+  applyStatic();
   document.getElementById('readouts').setAttribute('aria-label', t('hub.totals'));
   document.getElementById('host').textContent = t('hub.host', { host: location.host });
-  const button = document.getElementById('lang');
-  button.textContent = LANGUAGES[other()].name;
-  button.title = t('hub.language');
+  const control = document.getElementById('admin');
+  control.replaceChildren(...adminControl(admin));
+  control.hidden = admin === undefined;
 
   const grid = document.getElementById('projects');
   const readouts = document.getElementById('readouts');
@@ -118,18 +93,21 @@ function draw() {
   const projects = Array.isArray(data.projects) ? data.projects : [];
   document.getElementById('title').textContent = pick(data.title) || 'Hub';
   document.title = `${pick(data.title) || 'Hub'} // ${t('hub.projects').toLowerCase()}`;
-  const online = projects.filter((p) => up.get(p.id) === true).length;
+  const online = projects.filter((p) => status.get(p.id) === 'online').length;
   readouts.replaceChildren(readout(t('hub.projects'), pad(projects.length)), readout(t('hub.online'), `${pad(online)}/${pad(projects.length)}`));
-  grid.replaceChildren(...projects.map((p) => projectCard(p, !up.has(p.id) ? 'checking' : up.get(p.id) ? 'online' : 'down')));
+  grid.replaceChildren(...projects.map((p) => projectCard(p, status.get(p.id) ?? 'checking')));
 }
 
 async function main() {
   document.getElementById('lang').addEventListener('click', () => {
-    lang = other();
-    remember(lang);
+    switchLanguage();
     draw();
   });
   draw();
+  adminUser().then((user) => {
+    admin = user;
+    draw();
+  });
   try {
     const res = await fetch('projects.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -141,7 +119,7 @@ async function main() {
   }
   draw();
   await Promise.all((data.projects ?? []).map(async (project) => {
-    up.set(project.id, await isUp(project.status_url ?? project.links?.[0]?.href ?? ''));
+    status.set(project.id, await check(project.status_url ?? project.links?.[0]?.href ?? ''));
     draw();
   }));
 }

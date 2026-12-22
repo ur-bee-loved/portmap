@@ -87,7 +87,10 @@ def test_every_path_project_redirects_its_bare_path(prefix):
 
 def test_each_project_has_its_own_local_port():
     blocks = dict(re.findall(r"location /([\w-]+)/ \{[^}]*?proxy_pass http://127\.0\.0\.1:(\d+)/;", CONF_TEXT))
+    # /auth/ is the admin login service (auth/hubauth.py), not a project; it shares the port range.
+    assert blocks.pop("auth") == "8799"
     assert set(blocks) == set(path_prefixes())
+    assert "8799" not in blocks.values()
     assert len(set(blocks.values())) == len(blocks)
     assert blocks["portmap"] == "8765"
     # The convention for the projects after portmap: 8766 to 8799, on 127.0.0.1 only.
@@ -106,6 +109,37 @@ def test_assetscan_points_at_its_service_and_takes_a_run_upload():
     assert block and "proxy_pass http://127.0.0.1:8767/;" in block.group(1)
     limit = re.search(r"client_max_body_size\s+(\d+)m;", block.group(1))
     assert limit and int(limit.group(1)) * 1024 * 1024 > 2 * 8 * 1024 * 1024 + 64 * 1024
+
+
+def named_block(name):
+    block = re.search(r"location @" + name + r" \{(.*?)\n    \}", CONF_TEXT, re.DOTALL)
+    assert block, name
+    return block.group(1)
+
+
+@pytest.mark.parametrize(("prefix", "port"), [("portmap", "8765"), ("netaudit", "8766")])
+def test_changes_go_through_the_admin_login(prefix, port):
+    # Reading stays open: only methods other than GET and HEAD are denied, and the
+    # 403 that makes is handed to a named location that asks hubauth first.
+    block = re.search(r"location /" + prefix + r"/ \{(.*?)\n    \}", CONF_TEXT, re.DOTALL).group(1)
+    assert re.search(r"limit_except GET HEAD \{\s*deny all;\s*\}", block)
+    assert f"error_page 403 = @{prefix}_admin;" in block and "recursive_error_pages on;" in block
+    admin = named_block(f"{prefix}_admin")
+    assert "auth_request /auth/check;" in admin and "error_page 401 = @login_needed;" in admin
+    assert f"rewrite ^/{prefix}(/.*)$ $1 break;" in admin
+    assert f"proxy_pass http://127.0.0.1:{port};" in admin
+    size = lambda text: re.search(r"client_max_body_size (\w+);", text).group(1)
+    assert size(admin) == size(block)
+
+
+def test_assetscan_is_seen_only_with_the_admin_login():
+    block = re.search(r"location /assetscan/ \{([^}]*)\}", CONF_TEXT).group(1)
+    assert "auth_request /auth/check;" in block and "error_page 401 = @login_needed;" in block
+
+
+def test_the_login_check_is_internal():
+    assert re.search(r"location = /auth/check \{\s*internal;", CONF_TEXT)
+    assert "return 401" in named_block("login_needed")
 
 
 @pytest.mark.skipif(shutil.which("nginx") is None, reason="nginx is not installed")

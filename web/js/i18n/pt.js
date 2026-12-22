@@ -12,6 +12,7 @@ export default {
   'common.replace': 'Substituir',
   'common.retry': 'Tentar de novo',
   'common.reload': 'Recarregar',
+  'common.login': 'Entrar',
   'common.required': 'Obrigatório',
   'common.none': '— nenhum —',
   'common.edit': 'Editar {name}',
@@ -44,8 +45,10 @@ export default {
   'status.saving': 'SALVANDO',
   'status.error': 'FALHA AO SALVAR',
   'status.conflict': 'CONFLITO',
+  'status.locked': 'LOGIN NECESSÁRIO',
   'status.saved.title': 'Salvo no servidor (revisão {n})',
   'toast.notSaved': 'Não salvo: {error}',
+  'toast.loginNeeded': 'Não salvo: editar exige o login de administrador. Entre (abre em outra aba) e volte para esta aba: suas alterações serão salvas.',
   'toast.conflict': 'O arquivo de dados mudou em outro lugar (outra aba ou uma importação). Recarregue para continuar; sua última edição não foi salva.',
 
   'banner.title': 'DADOS DE EXEMPLO',
@@ -65,6 +68,7 @@ export default {
   'api.loadFailed': 'falha ao carregar: HTTP {status}',
   'api.saveFailed': 'falha ao salvar: HTTP {status}',
   'api.conflict': 'conflito',
+  'api.loginNeeded': 'salvar exige o login de administrador',
 
   'port.unassigned': 'Sem nome',
   'port.noteBadge': 'OBS',

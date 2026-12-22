@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hub // login</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230d0d0d'/%3E%3Cpath d='M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6' fill='none' stroke='%23ff2d78' stroke-width='2'/%3E%3Crect x='9' y='9' width='6' height='6' fill='%23ffcc00'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@100..800&display=swap">
+  <link rel="stylesheet" href="hub.css">
+  <script type="module" src="login.js"></script>
+</head>
+<body>
+  <header class="band">
+    <div class="band__row">
+      <div class="brand">
+        <div class="prompt" aria-hidden="true"><span class="prompt__mark">&gt;_</span><span data-i18n="login.prompt">ADMIN ACCESS</span></div>
+        <h1 class="slab" data-i18n="login.title">Log in</h1>
+      </div>
+      <button class="lang bar-btn" id="lang" type="button" title="Switch language">Português</button>
+    </div>
+  </header>
+  <main class="view login">
+    <p class="notice" data-i18n="login.text">Editing portmap and netaudit, and seeing assetscan, need the admin login.</p>
+    <p class="notice notice--fault" id="message" role="alert" hidden></p>
+    <p class="notice" id="already" hidden></p>
+    <form class="card login__form" method="post" action="auth/login">
+      <label><span data-i18n="login.user">User</span>
+        <input name="user" value="admin" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64"></label>
+      <label><span data-i18n="login.password">Password</span>
+        <input name="password" type="password" autocomplete="current-password" required autofocus></label>
+      <input name="next" id="next" type="hidden" value="/">
+      <button class="btn" type="submit" data-i18n="login.submit">Log in</button>
+    </form>
+    <a class="login__back" href="./">&#9664; <span data-i18n="login.back">Back to the hub</span></a>
+  </main>
+</body>
+</html>

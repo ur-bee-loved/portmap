@@ -12,13 +12,9 @@
       "links": [
         {
           "label": {
-            "en": "Classic",
-            "pt": "Clássico"
+            "en": "Open",
+            "pt": "Abrir"
           },
-          "href": "portmap/"
-        },
-        {
-          "label": "SPRAWL",
           "href": "portmap/sprawl.html"
         }
       ]

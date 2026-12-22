@@ -192,6 +192,11 @@ guide, with the reasoning behind every setting, is
 [deploy/nginx/README.md](deploy/nginx/README.md). Adding a project is one
 entry in `hub/projects.json` and one `location` block.
 
+Behind the hub, saving needs the admin login (`auth/hubauth.py`, a small
+service nginx asks before each change; reading stays open). Its setup and the
+password file are in the same guide, under "Admin login". Run on its own, on
+port 8765 without nginx, portmap has no login.
+
 ## Spreadsheet import
 
 ```sh
@@ -281,9 +286,11 @@ server.py            HTTP server, atomic save + backups
 schema.py            data model: states, validation, upgrade of older files
 import_xlsx.py       spreadsheet -> data/network.json
 data/                network.example.json (committed), network.json + backups/ (ignored)
-deploy/              portmap.service (systemd unit) and install.sh
+deploy/              portmap.service (systemd unit) and install.sh; hubauth.service
 deploy/nginx/        hub.conf (nginx site) and its guide
-hub/                 landing page: index.html, hub.js, hub.css, strings.js, projects.json
+auth/hubauth.py      the admin login nginx asks before changes (standard library only)
+hub/                 landing page: index.html, hub.js, hub.css, strings.js, projects.json,
+                     lang.js (language, shared), login.html and login.js
 SPRAWL.md            notes on the SPRAWL interface
 web/index.html       original interface
 web/sprawl.html      SPRAWL interface

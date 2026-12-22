@@ -1,4 +1,4 @@
-import { loadNetwork, saveNetwork, ConflictError } from './api.js';
+import { loadNetwork, saveNetwork, ConflictError, LoginNeededError } from './api.js';
 import { loadPrefs, savePrefs } from './prefs.js';
 
 // Single source of truth for the page. Views read `store.doc` / `store.ui`,
@@ -116,7 +116,8 @@ export async function flush() {
     store.source = 'data';
     setStatus('saved');
   } catch (err) {
-    setStatus(err instanceof ConflictError ? 'conflict' : 'error', err.message);
+    const failed = err instanceof ConflictError ? 'conflict' : err instanceof LoginNeededError ? 'locked' : 'error';
+    setStatus(failed, err.message);
   } finally {
     saving = false;
     if (pending) {

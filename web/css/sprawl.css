@@ -154,8 +154,9 @@ code, kbd, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 .status[data-status="pending"]::before { content: "◆"; }
 .status[data-status="saving"] { color: var(--ice); }
 .status[data-status="saving"]::before { content: "▶"; }
-.status[data-status="error"], .status[data-status="conflict"] { color: var(--danger); }
+.status[data-status="error"], .status[data-status="conflict"], .status[data-status="locked"] { color: var(--danger); }
 .status[data-status="error"]::before, .status[data-status="conflict"]::before { content: "✕"; }
+.status[data-status="locked"]::before { content: "◆"; }
 
 .banner {
   max-width: 1312px;

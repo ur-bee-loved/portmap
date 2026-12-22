@@ -1,0 +1,49 @@
+# hubauth: the hub's admin login, asked by nginx before protected requests.
+#
+# Install by hand (deploy/nginx/README.md, "Admin login"): change User= and
+# the /home/pi/portmap path first. The credentials file stays root-only;
+# systemd hands the service a private copy of it (LoadCredential=), so after
+# "hubauth.py passwd" a "sudo systemctl restart hubauth" applies the change.
+
+[Unit]
+Description=hubauth: admin login for the hub
+After=network.target
+
+[Service]
+Type=notify
+User=pi
+Environment=HUBAUTH_HOST=127.0.0.1
+Environment=HUBAUTH_PORT=8799
+LoadCredential=credentials:/etc/hubauth/credentials.txt
+ExecStart=/usr/bin/python3 /home/pi/portmap/auth/hubauth.py serve --quiet
+Restart=on-failure
+RestartSec=5
+
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target
