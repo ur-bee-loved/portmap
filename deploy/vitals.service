@@ -23,7 +23,13 @@ UMask=0077
 ProtectSystem=strict
 ProtectHome=read-only
 PrivateTmp=yes
-PrivateDevices=yes
+# vcgencmd reads the power flags from the firmware through /dev/vchiq (or
+# /dev/vcio), group video. /dev stays visible, but the device cgroup lets the
+# service open only those two and the harmless ones such as /dev/null.
+PrivateDevices=no
+DeviceAllow=/dev/vchiq rw
+DeviceAllow=/dev/vcio rw
+SupplementaryGroups=video
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectKernelTunables=yes

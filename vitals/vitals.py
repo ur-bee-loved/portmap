@@ -130,6 +130,7 @@ class Probe:
         self.run = run
         self.lock = threading.Lock()
         self.cached = (0.0, None)
+        self.power_problem = None
 
     def read(self, rel):
         return (self.root / rel).read_text(encoding="utf-8", errors="replace")
@@ -174,8 +175,13 @@ class Probe:
         try:
             out = self.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=3, check=False)
             match = re.search(r"throttled=(0x[0-9a-fA-F]+)", out.stdout or "")
-        except (OSError, subprocess.SubprocessError):
-            match = None
+            problem = None if match else ((getattr(out, "stderr", "") or out.stdout or "").strip()
+                                          or f"exit status {getattr(out, 'returncode', '?')}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            match, problem = None, str(exc)
+        if problem and problem != self.power_problem:
+            print(f"{PROG}: cannot read the power flags with vcgencmd: {problem}", file=sys.stderr)
+        self.power_problem = problem
         return {**decode_throttled(int(match.group(1), 16)), "source": "vcgencmd"} if match else None
 
     def interfaces(self):
